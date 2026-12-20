@@ -91,9 +91,12 @@ function runEngine(request, signal) {
         return
       }
       if (!result.ok) {
-        const err = new Error(result.error || '出图内核返回失败')
-        err.detail = result.trace || result.error
-        reject(err)
+        // Gate returns (projection_choice_required / cartography_choice_required
+        // / user_confirmation_required) carry the option lists and the
+        // ready-to-show userFacingChoiceCard.  Resolve with the structured
+        // payload so the model actually receives them instead of throwing
+        // everything except the short error string away.
+        resolvePromise(result)
         return
       }
       resolvePromise(result)
@@ -115,7 +118,7 @@ function textRender(_args, value) {
 const inspectTool = {
   name: 'gis_map_inspect',
   description:
-    '读取本地栅格或矢量数据的信息：原坐标系（CRS）、数据范围 extent、宽高与宽高比、字段/唯一值和栅格抽样值域（min、p2、p50、p98、max）。出图前先调用它，用真实数据范围决定版面。若数据是地理坐标系（度），还会返回 projectionSuggestions（UTM、CGCS2000 高斯-克吕格、中国 Albers 等候选）；把选中的 crs 写进制图单才会重投影。支持 .tif/.tiff/.vrt 等栅格和 .shp/.geojson/.gpkg 等矢量；路径用绝对路径。完整出图流程见 dsh-map-png 技能。',
+    "读取本地栅格或矢量数据的信息：原坐标系（CRS）、数据范围 extent、宽高与宽高比、字段/唯一值和栅格抽样值域（min、p2、p50、p98、max）。出图前先调用它，用真实数据范围决定版面。若数据是地理坐标系（度），会返回 projectionChoiceRequired:true 和 projectionSuggestions（带 option 编号、crs、name、why、recommended）；必须先把选项交使用者选择，把选中的 crs 写进制图单，才会在内存中重投影；否则 gis_map_render 会返回 projection_choice_required。支持 .tif/.tiff/.vrt 等栅格和 .shp/.geojson/.gpkg 等矢量；路径用绝对路径。完整出图流程见 dsh-map-png 技能。 对所有数据还返回 cartographyChoiceRequired:true 和 cartographyChoices（orientation/frame/scaleBar，带 recommended），与投影选项一起组成一次性的制图方案卡；没有写 spec.cartography 时 gis_map_render 返回 cartography_choice_required。 返回还包含 userFacingChoiceCard：可直接贴给用户的中文方案卡；必须展示选项并等用户明确回复。spec 已填 crs/cartography 但缺少 userConfirmation（confirmed:true, reply:用户原话）时 render 返回 user_confirmation_required，不出图。",
   parameters: {
     type: 'object',
     properties: {
@@ -136,7 +139,7 @@ const inspectTool = {
 const renderTool = {
   name: 'gis_map_render',
   description:
-    '按“制图单”（figure spec JSON）用纯 Python 出 PNG。自动读取有效数据范围（投影后收紧图框，避免矩形影子空白），并按地图框短边与 decorScale 统一缩放图例/比例尺/指北针。v0.4：图框四周固定留 edgePadMm（默认 1 mm）安全冗余；默认双线图廓；矢量 labels 支持 only/exclude/overrides（点名保留、手动偏移、引线）。v0.3：有图框时图例自动进入框内空白角；经纬网度数字在框外（两侧纬度竖排），有经纬网自动省略指北针。v0.2：crs 安全重投影与往返误差/距离自检；labels 碰撞避让。先执行 gis_map_inspect；制图单规范见 dsh-map-png 技能。',
+    "v0.6：制图方案卡 + userConfirmation 确认回执（未确认不出图）、gap 为可见空白、多图整版一次性比例尺/指北针（groupFurniture）、sharedLegends 下方/右侧按行色带、矢量 continuous 连续填色、PDF/SVG 导出。按“制图单”（figure spec JSON）用纯 Python 出 PNG。自动读取有效数据范围（投影后收紧图框，避免矩形影子空白），并按地图框短边与 decorScale 统一缩放图例/比例尺/指北针。v0.5：地理坐标不能直接悄悄出图——gis_map_inspect / gis_map_render 返回 projectionChoiceRequired 与 projectionSuggestions（编号、crs、name、why），使用者选定后把 crs 写入 spec.crs 才在内存中重投影并生成可靠比例尺。v0.4：edgePadMm 安全冗余、双线图廓、labels only/exclude/overrides 与引线。v0.3：框内自动图例、框外经纬网标注/竖排纬度、有经纬网省略指北针。v0.2：CRS 往返误差/距离自检；labels 碰撞避让。先执行 gis_map_inspect；制图单规范见 dsh-map-png 技能。",
   parameters: {
     type: 'object',
     properties: {
@@ -175,7 +178,7 @@ export function apply(ctx) {
       skills.register({
         name: 'dsh-map-png',
         description:
-          '用本地纯 Python 出制图 PNG：读真实数据范围、自动排版（单幅或 m×n 连排）、图例放进框内空白、按图幅比例缩放图面附件、框外经纬网、安全重投影、矢量标注避让。',
+          "用本地纯 Python 出制图 PNG：制图方案卡（投影+地图形式一次确认）、共享图例、PDF/SVG 导出、按数据空白自动放置比例尺/指北针、自动排版、安全重投影、矢量标注避让。",
         whenToUse:
           '用户要把矢量/栅格数据出成一张地图、研究区图或多幅连排专题图，或提到排版太散、换色卡、出 PNG 地图时；用 gis_map_inspect 查数据，再按这里的制图单规范写 JSON 并调用 gis_map_render。',
         content,

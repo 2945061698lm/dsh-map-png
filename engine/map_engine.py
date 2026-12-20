@@ -152,6 +152,62 @@ def _projection_suggestions(lon, lat):
     return out
 
 
+def _cartography_choices():
+    """The map-form menu shown before rendering (v0.6).
+
+    It is deliberately separate from the projection menu: projection is a
+    correctness choice, while orientation/frame/scale bar are cartographic
+    expression choices that belong to the person making the map.
+    """
+    return {
+        "orientation": [
+            {"id": "graticule", "label": "经纬网式",
+             "means": "图框 + 框外经纬度数字；不画指北针", "recommended": True,
+             "requires": "frame=double 或 single"},
+            {"id": "north-arrow", "label": "指北针式",
+             "means": "画指北针、不画经纬网；图框可选", "recommended": False},
+            {"id": "none", "label": "无方向元素",
+             "means": "不画经纬网也不画指北针，仅用于示意图", "recommended": False},
+        ],
+        "frame": [
+            {"id": "double", "label": "双线图廓", "recommended": True},
+            {"id": "single", "label": "单线图廓", "recommended": False},
+            {"id": "none", "label": "无图框", "recommended": False},
+        ],
+        "scaleBar": [
+            {"id": True, "label": "要比例尺", "recommended": True,
+             "note": "只有投影坐标系、单位米时才绘制"},
+            {"id": False, "label": "不要比例尺", "recommended": False},
+        ],
+        "howToApply": "给使用者报编号/名称后，把选择写成 spec.cartography = {\"orientation\":\"graticule\",\"frame\":\"double\",\"scaleBar\":true}；若各 panel 要不同形式，用 panels[i].cartography 覆盖。",
+    }
+
+
+def _choice_card_markdown(is_projected, projection_suggestions=None):
+    """A ready-to-paste card; the assistant must show this and wait for a reply."""
+    cc = _cartography_choices()
+    lines = ["【制图方案确认】请使用者一次选完（或回复“用推荐方案”）："]
+    if is_projected:
+        lines.append("- 投影：数据已是投影坐标，默认沿用原 CRS（如要改带，可另外指定 spec.crs）。")
+    else:
+        lines.append("- 投影（选一个）：")
+        for o in projection_suggestions or []:
+            rec = "【推荐】" if o.get("recommended") else ""
+            lines.append(f"  {o.get('option')}. {o.get('name')}（{o.get('crs')}）{rec} — {o.get('why')}")
+    lines.append("- 方向表达（选一个）：")
+    for i, o in enumerate(cc["orientation"], 1):
+        rec = "【推荐】" if o.get("recommended") else ""
+        lines.append(f"  {i}. {o['label']} {o['id']} {rec} — {o['means']}")
+    lines.append("- 图框（选一个）：" + " / ".join(
+        (f"{i}. {o['label']} {o['id']}" + ("【推荐】" if o.get("recommended") else ""))
+        for i, o in enumerate(cc["frame"], 1)))
+    lines.append("- 比例尺（选一个）：" + " / ".join(
+        (f"{i}. {o['label']}" + ("【推荐】" if o.get("recommended") else ""))
+        for i, o in enumerate(cc["scaleBar"], 1)))
+    lines.append("可以回复如“投影1，经纬网式，双线图框，要比例尺”。没有明确回复前不要替使用者写 spec.crs / spec.cartography，也不要出图。")
+    return "\n".join(lines)
+
+
 # ---------------------------------------------------------------------------
 # inspect
 # ---------------------------------------------------------------------------
@@ -229,6 +285,11 @@ def inspect_raster(path: Path):
                 res["projectionSuggestions"] = opts
                 res["projectionPrompt"] = ("数据是地理坐标系（度）。请让使用者从 projectionSuggestions 中选一个投影（按 option 编号列出名称/单位/理由并推荐 recommended）；把选中的 crs 写入 spec.crs 后重新调用 gis_map_render。若明确只要经纬度示意图、不要比例尺，可在 spec 中设置 allowGeographic:true。")
                 warnings.append("这是地理坐标系（单位为度）。出图前请先从 projectionSuggestions 选择投影并写入 spec.crs；引擎会在内存中重投影，不改源文件。（若只要经纬度示意图，要明确设置 allowGeographic:true。）")
+            res["cartographyChoiceRequired"] = True
+            res["cartographyChoices"] = _cartography_choices()
+            res["cartographyPrompt"] = ("还要让使用者选制图形式：orientation（经纬网式 / 指北针式 / 无方向元素）、frame（双线 / 单线 / 无图框）、scaleBar（要 / 不要）。把选择写成 spec.cartography 对象；投影和形式可以在同一张方案卡里一次问完。")
+            res["userFacingChoiceCard"] = _choice_card_markdown(
+                bool(crs and getattr(crs, "is_projected", False)), res.get("projectionSuggestions"))
             if "validFraction" in stats and stats["validFraction"] < 0.2:
                 warnings.append("采样范围内有效像元较少，请确认 NoData 或范围。")
             return res
@@ -303,6 +364,11 @@ def inspect_vector(path: Path, layer=None):
             res["projectionSuggestions"] = opts
             res["projectionPrompt"] = ("数据是地理坐标系（度）。请让使用者从 projectionSuggestions 中选一个投影（按 option 编号列出名称/单位/理由并推荐 recommended）；把选中的 crs 写入 spec.crs 后重新调用 gis_map_render。若明确只要经纬度示意图、不要比例尺，可在 spec 中设置 allowGeographic:true。")
             res["warnings"].append("这是地理坐标系（单位为度）。出图前请先从 projectionSuggestions 选择投影并写入 spec.crs；引擎会在内存中重投影，不改源文件。（若只要经纬度示意图，要明确设置 allowGeographic:true。）")
+        res["cartographyChoiceRequired"] = True
+        res["cartographyChoices"] = _cartography_choices()
+        res["cartographyPrompt"] = ("还要让使用者选制图形式：orientation（经纬网式 / 指北针式 / 无方向元素）、frame（双线 / 单线 / 无图框）、scaleBar（要 / 不要）。把选择写成 spec.cartography 对象；投影和形式可以在同一张方案卡里一次问完。")
+        res["userFacingChoiceCard"] = _choice_card_markdown(
+            bool(crs and getattr(crs, "is_projected", False)), res.get("projectionSuggestions"))
         return res
     except Exception as e:
         return {"ok": False, "kind": "vector", "path": str(path), "error": _short_error(e)}
@@ -782,6 +848,7 @@ def action_render(req):
     import matplotlib.patches as mpatches
     from matplotlib.colors import LinearSegmentedColormap, Normalize, BoundaryNorm
     from matplotlib.colorbar import ColorbarBase
+    from matplotlib.cm import ScalarMappable
     from PIL import Image
     import rasterio
     import geopandas as gpd
@@ -828,6 +895,37 @@ def action_render(req):
             raise ValueError(f"panel #{i}: 网格位置 ({r},{c}) 重复")
         grid[(r, c)] = p
     panels_by_pos = grid
+    # v0.6 scoped shared legends.  The old single sharedLegend stays valid;
+    # sharedLegends is a list for e.g. one colorbar per row (scope row:N).
+    shared_legends = []
+    if spec.get("sharedLegends") is not None:
+        if not isinstance(spec.get("sharedLegends"), list):
+            raise ValueError("sharedLegends 必须是数组")
+        shared_legends.extend([dict(x) for x in spec.get("sharedLegends") or []])
+    if spec.get("sharedLegend"):
+        if not isinstance(spec.get("sharedLegend"), dict):
+            raise ValueError("sharedLegend 需要是对象")
+        _old_sl = dict(spec.get("sharedLegend"))
+        _old_sl.setdefault("scope", "all")
+        shared_legends.append(_old_sl)
+    for _sl in shared_legends:
+        _pl = str(_sl.get("placement", _sl.get("side", "bottom"))).lower()
+        if _pl in ("bottom", "below", "under"):
+            _sl["placement"] = "bottom"
+        elif _pl in ("right", "right-side", "side"):
+            _sl["placement"] = "right"
+        else:
+            raise ValueError("sharedLegend placement 目前支持 bottom / right")
+        _sl.setdefault("type", "classes")
+        if _sl["placement"] == "right" and _sl["type"] != "colorbar":
+            raise ValueError("sharedLegends 的 placement:'right' 只支持 type:'colorbar'")
+    shared_legend_on = bool(shared_legends)
+    if shared_legend_on:
+        dropped_legends = [k for k, pp in panels_by_pos.items() if pp.get("legend")]
+        for pp in panels_by_pos.values():
+            pp["legend"] = None
+        if dropped_legends:
+            warnings.append("sharedLegend/sharedLegends 已启用：已忽略各 panel 的独立 legend，统一使用共享图例。")
 
     styles = spec.get("styles", {})
 
@@ -953,31 +1051,120 @@ def action_render(req):
         if extent[2] <= extent[0] or extent[3] <= extent[1]:
             raise ValueError("数据范围无效")
 
-        # v0.5: make projection choice a real, explicit workflow step.  When
-        # the effective target CRS is still geographic (degrees), do not
-        # silently render and skip the scale bar: return the candidate
-        # projections and ask the user to choose before rendering again.
-        if target_pc.is_geographic and not bool(spec.get("allowGeographic", False)):
+        # v0.5 projection choice + v0.6 map-form choice.  Return both menus
+        # together so one cartography plan card can be shown and answered once.
+        def _merged_cartography(p):
+            cfg = dict(spec.get("cartography") or {}) if isinstance(spec.get("cartography"), dict) else {}
+            if isinstance(p.get("cartography"), dict):
+                cfg.update(p["cartography"])
+            return cfg
+
+        def _cartography_complete(p):
+            c = _merged_cartography(p)
+            return (c.get("orientation") in ("graticule", "north-arrow", "none")
+                    and c.get("frame") in ("double", "single", "none"))
+
+        need_proj = bool(target_pc.is_geographic and not bool(spec.get("allowGeographic", False)))
+        need_form = any(not _cartography_complete(p) for p in panels_by_pos.values())
+        if need_proj or need_form:
             opts = _projection_suggestions(
-                (extent[0] + extent[2]) / 2.0, (extent[1] + extent[3]) / 2.0)
-            lines = "；".join(
-                f"option {o.get('option')}: {o.get('crs')} — {o.get('name')}（{o.get('why')}）"
-                for o in opts)
-            msg = ("此制图单的目标坐标系仍是地理坐标系（度），不能直接生成可靠的比例尺。"
-                   "请先让使用者从下列投影选项中选一个，把选中的 crs 写入 spec.crs 后重新调用 gis_map_render；"
-                   "引擎会在内存中做投影转换，不改源文件。")
-            if lines:
-                msg += " 可选投影：" + lines
-            else:
-                msg += " 当前范围无法自动生成候选，请手动指定投影坐标系。"
-            msg += " 若明确只要经纬度示意图、不需要比例尺，可在 spec 中设 allowGeographic:true。"
+                (extent[0] + extent[2]) / 2.0, (extent[1] + extent[3]) / 2.0) if need_proj else []
+            msg_parts = []
+            if need_proj:
+                lines_s = "；".join(
+                    f"option {o.get('option')}: {o.get('crs')} — {o.get('name')}（{o.get('why')}）"
+                    for o in opts)
+                pmsg = ("此制图单的目标坐标系仍是地理坐标系（度），不能直接生成可靠的比例尺。"
+                        "请先让使用者从下列投影选项中选一个，把选中的 crs 写入 spec.crs 后重新调用 gis_map_render；"
+                        "引擎会在内存中做投影转换，不改源文件。")
+                if lines_s:
+                    pmsg += " 可选投影：" + lines_s
+                else:
+                    pmsg += " 当前范围无法自动生成候选，请手动指定投影坐标系。"
+                pmsg += " 若明确只要经纬度示意图、不需要比例尺，可在 spec 中设 allowGeographic:true。"
+                msg_parts.append(pmsg)
+            if need_form:
+                cc = _cartography_choices()
+                ori_s = " / ".join(f"{o['id']}（{o['label']}）" for o in cc["orientation"])
+                frm_s = " / ".join(f"{o['id']}（{o['label']}）" for o in cc["frame"])
+                sb_s = " / ".join(f"{str(o['id']).lower()}（{o['label']}）" for o in cc["scaleBar"])
+                msg_parts.append(
+                    "还要请使用者选择制图形式并写入 spec.cartography，例如 "
+                    "{\"orientation\":\"graticule\",\"frame\":\"double\",\"scaleBar\":true}："
+                    f"orientation = {ori_s}；frame = {frm_s}；scaleBar = {sb_s}。"
+                    "orientation 为 graticule 时必须有 double 或 single 图框；north-arrow 时不要再设 graticule。"
+                )
             return {
                 "ok": False,
-                "error": msg,
-                "errorCode": "projection_choice_required",
-                "projectionChoiceRequired": True,
+                "error": " ".join(msg_parts),
+                "errorCode": "projection_choice_required" if need_proj else "cartography_choice_required",
+                "projectionChoiceRequired": need_proj,
+                "cartographyChoiceRequired": need_form,
                 "projectionSuggestions": opts,
-                "howToApply": "把选中的 crs 写进 spec.crs 后重新调用 gis_map_render；引擎在内存中重投影，不改源文件。",
+                "cartographyChoices": _cartography_choices() if need_form else None,
+                "howToApply": "把选中的 crs 写进 spec.crs，并把选择写成 spec.cartography = {\"orientation\":..., \"frame\":..., \"scaleBar\":...}；两者可一次回填，然后重新调用 gis_map_render。引擎在内存中重投影，不改源文件。",
+            }
+
+        # A populated spec is not proof that the user ever saw the choices.
+        # v0.6 therefore requires an explicit confirmation receipt written only
+        # after the user's reply.  This is a workflow guard, not a cryptographic
+        # attestation: never fabricate reply text or confirm on the user's behalf.
+        _uc = spec.get("userConfirmation")
+        _uc_ok = (isinstance(_uc, dict) and _uc.get("confirmed") is True
+                  and isinstance(_uc.get("reply"), str) and bool(_uc.get("reply").strip()))
+        if not _uc_ok:
+            return {
+                "ok": False,
+                "errorCode": "user_confirmation_required",
+                "error": ("spec.crs / spec.cartography 已有值，但缺少使用者确认记录 userConfirmation。"
+                          "请先把制图方案卡（投影 + 方向表达 + 图框 + 比例尺）完整展示给使用者并等其明确回答；"
+                          "不能把“风格和论文一致”之类的模糊偏好当成已选。收到回答后在 spec 顶层写 "
+                          "userConfirmation: {\"confirmed\": true, \"reply\": \"用户的原话或勾选结果\"}，再重新调用 gis_map_render。"),
+                "userConfirmationRequired": True,
+                "cartographyChoiceRequired": True,
+                "cartographyChoices": _cartography_choices(),
+                "userFacingChoiceCard": _choice_card_markdown(
+                    bool(target_pc.is_projected),
+                    _projection_suggestions((extent[0] + extent[2]) / 2.0, (extent[1] + extent[3]) / 2.0)
+                    if target_pc.is_geographic else None),
+                "howToApply": "先给用户看 userFacingChoiceCard（投影+方向+图框+比例尺），等待用户明确选择；然后把选择写进 spec.crs / spec.cartography，并加 userConfirmation:{\"confirmed\":true,\"reply\":\"用户原话\"}，再调用 gis_map_render。",
+            }
+
+        # Apply the chosen map form to the low-level panel fields so the
+        # existing drawing code stays single-source-of-truth.  Conflicting
+        # legacy switches (e.g. both graticule and northArrow) cannot survive.
+        cartography_used = {}
+        for (r, c), p in panels_by_pos.items():
+            cfg = _merged_cartography(p)
+            ori = str(cfg.get("orientation", "")).lower()
+            fstyle = str(cfg.get("frame", "")).lower()
+            if ori not in ("graticule", "north-arrow", "none"):
+                raise ValueError(f"panel ({r},{c}) cartography.orientation 必须是 graticule / north-arrow / none")
+            if fstyle not in ("double", "single", "none"):
+                raise ValueError(f"panel ({r},{c}) cartography.frame 必须是 double / single / none")
+            if ori == "graticule" and fstyle == "none":
+                raise ValueError(f"panel ({r},{c})：经纬网式必须配 double 或 single 图框（经纬度数字需要图廓）")
+            if ori == "graticule":
+                if not isinstance(p.get("graticule"), dict):
+                    p["graticule"] = {}
+                p["northArrow"] = False
+            elif ori == "north-arrow":
+                p["graticule"] = None
+                p["northArrow"] = True
+            else:
+                p["graticule"] = None
+                p["northArrow"] = False
+            fbase = p.get("frame")
+            fdict = dict(fbase) if isinstance(fbase, dict) else {}
+            if fstyle == "none":
+                p["frame"] = False
+            else:
+                fdict["enabled"] = True
+                fdict["double"] = (fstyle == "double")
+                p["frame"] = fdict
+            p["scaleBar"] = bool(cfg.get("scaleBar", p.get("scaleBar", False)))
+            cartography_used[f"{r},{c}"] = {
+                "orientation": ori, "frame": fstyle, "scaleBar": p["scaleBar"],
             }
 
         # --- CRS provenance + independent round-trip / distance checks ---
@@ -1101,15 +1288,24 @@ def action_render(req):
             grat_margin = (max(manual_gm) if manual_gm else 7.0) * decor_scale
             grat_margin = max(3.5, grat_margin)
 
-        gap_x = float(layout.get("gapXMm", 4.0))
-        gap_y = float(layout.get("gapYMm", 6.0))
+        # v0.6: gapXMm / gapYMm are the VISIBLE gap between adjacent map
+        # footprints.  The 1 mm safety edge inside each cell used to add
+        # another 2*edgePad on top of the requested gap; subtract it from the
+        # structural gutter here so "3.5 mm" really means 3.5 mm on paper.
+        gap_x_visible = float(layout.get("gapXMm", 4.0))
+        gap_y_visible = float(layout.get("gapYMm", 6.0))
+        _pad_nominal = float(spec.get("edgePadMm", 1.0)) if not extent_is_explicit else 0.0
+        gap_x = max(0.0, gap_x_visible - 2.0 * _pad_nominal)
+        gap_y = max(0.0, gap_y_visible - 2.0 * _pad_nominal)
         col_headers = spec.get("columnHeaders") or []
         row_headers = spec.get("rowHeaders") or []
         has_col_headers = any(str(h).strip() for h in col_headers)
         has_row_headers = any(str(h).strip() for h in row_headers)
         col_header_h = float(layout.get("columnHeaderHeightMm", max(8.0, style["columnHeaderPt"] * 0.352778 * 1.8 + 2.0))) if has_col_headers else 0.0
         row_header_w = float(layout.get("rowHeaderWidthMm", 11.0)) if has_row_headers else 0.0
-        cell_w = (W_mm - 2 * margin_mm - row_header_w - gap_x * (cols - 1) - cols * 2 * grat_margin) / cols
+        shared_right_specs = [s for s in shared_legends if s.get("placement") == "right"] if shared_legend_on else []
+        shared_right_w = float(layout.get("sharedRightLegendWidthMm", 18.0)) if shared_right_specs else 0.0
+        cell_w = (W_mm - 2 * margin_mm - row_header_w - shared_right_w - gap_x * (cols - 1) - cols * 2 * grat_margin) / cols
         if cell_w <= 5:
             raise ValueError(f"网格太挤：按当前页宽计算地图框宽={cell_w:.2f} mm；请加宽页面或减少列数")
 
@@ -1178,11 +1374,9 @@ def action_render(req):
         # The occupancy grid uses the real valid samples / real geometries.
         panel_occ = {}
         legend_layout = {}
-        need_occ = any(
-            p.get("legend") and frame_enabled(p) and
-            str(p.get("legend", {}).get("placement", "auto")).lower() in ("auto", "inside")
-            for p in panels_by_pos.values()
-        )
+        # Occupancy is shared by the legend-placement solver and the
+        # scale-bar / north-arrow furniture placement solver.
+        need_occ = True
         if need_occ:
             gw, gh = 220, max(40, int(round(220 * (extent[3] - extent[1]) / (extent[2] - extent[0]))))
             ex0, ey0, ex1, ey1 = map(float, extent)
@@ -1197,10 +1391,6 @@ def action_render(req):
                 return float(occ[r0:r1, c0:c1].mean())
 
             for key, p in panels_by_pos.items():
-                if not p.get("legend") or not frame_enabled(p):
-                    continue
-                if str(p.get("legend", {}).get("placement", "auto")).lower() == "below":
-                    continue
                 occ = np.zeros((gh, gw), dtype=bool)
                 for ly in loaded[key]:
                     if ly["kind"] == "raster":
@@ -1260,7 +1450,6 @@ def action_render(req):
                 "top-left": (0.03, 1.0 - 0.07 - hf_est, wf_est, hf_est),
             }
             order = ["bottom-left", "bottom-right", "top-right", "top-left"]
-            arrow_here = bool(p.get("northArrow")) and not graticule_enabled(p)
             manual_corner = lg.get("corner")
             if manual_corner is not None and manual_corner not in boxes:
                 raise ValueError(f"panel {key}: legend.corner 必须是 {', '.join(order)}")
@@ -1271,8 +1460,6 @@ def action_render(req):
             else:
                 cands = []
                 for name in order:
-                    if name == "bottom-left" and arrow_here:
-                        continue  # bottom-left already holds arrow/scale bar
                     x0f, y0f, wf, hf = boxes[name]
                     cands.append((fraction(occ, x0f, y0f, wf, hf), order.index(name), name))
                 best = min(cands) if cands else None
@@ -1282,6 +1469,139 @@ def action_render(req):
             else:
                 legend_layout[key] = {"placement": "below"}
 
+        # --- automatic placement of the scale bar + north arrow (v0.6) ---
+        # They are one furniture block.  Unlike the old hard-coded bottom-left
+        # anchor, evaluate positions along both side rails on the data
+        # occupancy grid, prefer the emptiest block, then the highest (least
+        # bottom-hugging) one, then the left side.
+        furniture_layout = {}
+        unit_name_t = (str(target_pc.axis_info[0].unit_name).lower()
+                       if getattr(target_pc, "axis_info", None) else "")
+        scale_unit_ok = bool(target_pc.is_projected and unit_name_t in ("metre", "meter", "m"))
+
+        # v0.6 group-level furniture: in an m×n figure the north arrow and
+        # scale bar describe the whole group, not one panel's local corner.
+        # Any panel-level northArrow/scaleBar flag is promoted once; the
+        # scale bar is moved to a thin band at the bottom-left/right of the
+        # whole grid so it can never land in an interior corner.
+        _gcfg_raw = spec.get("groupFurniture")
+        _multi = len(panels_by_pos) > 1
+        _has_arrow_flag = any(bool(p.get("northArrow")) for p in panels_by_pos.values())
+        _has_scale_flag = any(bool(p.get("scaleBar")) for p in panels_by_pos.values())
+        group_mode = bool(_gcfg_raw is not None or (_multi and (_has_arrow_flag or _has_scale_flag)))
+        group_furniture = {}
+        if group_mode:
+            _gcfg = _gcfg_raw if isinstance(_gcfg_raw, dict) else {}
+            _ga = _gcfg.get("northArrow", "auto" if _has_arrow_flag else False)
+            _gs = _gcfg.get("scaleBar", "auto" if _has_scale_flag else False)
+            if _ga is True:
+                _ga = "auto"
+            if _ga is False or _ga is None or str(_ga).lower() in ("none", "no", "off"):
+                _ga = None
+            elif str(_ga).lower() in ("top-left", "top-right"):
+                _ga = str(_ga).lower()
+            elif str(_ga).lower() == "auto":
+                _ga = "top-left"
+            else:
+                raise ValueError("groupFurniture.northArrow 只支持 top-left / top-right / auto / false")
+            if _gs is True:
+                _gs = "auto"
+            if _gs is False or _gs is None or str(_gs).lower() in ("none", "no", "off"):
+                _gs = None
+            elif str(_gs).lower() in ("bottom-left", "bottom-right"):
+                _gs = str(_gs).lower()
+            elif str(_gs).lower() == "auto":
+                _gs = "bottom-right"
+            else:
+                raise ValueError("groupFurniture.scaleBar 只支持 bottom-left / bottom-right / auto / false")
+            for _p in panels_by_pos.values():
+                _p["scaleBar"] = False
+                _p["northArrow"] = False
+            _arrow_panel = None
+            if _ga:
+                if _ga == "top-right":
+                    _arrow_panel = min(panels_by_pos, key=lambda k: (k[0], -k[1]))
+                else:
+                    _arrow_panel = min(panels_by_pos, key=lambda k: (k[0], k[1]))
+                _pa = panels_by_pos[_arrow_panel]
+                if graticule_enabled(_pa):
+                    warnings.append("groupFurniture：指北针与经纬网互斥，已省略指北针。")
+                else:
+                    _pa["northArrow"] = True
+            group_furniture = {
+                "northArrow": _ga,
+                "northArrowPanel": list(_arrow_panel) if _arrow_panel is not None else None,
+                "scaleBar": _gs,
+            }
+
+        for key, p in panels_by_pos.items():
+            sb_req = bool(p.get("scaleBar", False))
+            arrow_on = bool(p.get("northArrow", False)) and not graticule_enabled(p)
+            sb_ok = bool(sb_req and scale_unit_ok)
+            ext_w_p = final_extent[2] - final_extent[0]
+            bar_len = _nice_length(ext_w_p * 0.28) if sb_ok else None
+            if sb_ok and not (bar_len and bar_len > 0):
+                sb_ok = False
+            if not (sb_ok or arrow_on):
+                continue
+            bar_frac = (bar_len / ext_w_p) if sb_ok else 0.0
+            bar_h = (scale_bar_h_mm / cell_h) if sb_ok else 0.0
+            label_drop = (0.012 + style["scaleBarPt"] * 0.3528 * 1.35 / cell_h) if sb_ok else 0.0
+            gap_arrow = ((style["scaleBarPt"] * 0.3528 * 1.3 + 1.8) / cell_h) if sb_ok else 0.0
+            ah = arrow_h_mm / cell_h if arrow_on else 0.0
+            aw = (arrow_h_mm * 0.36) / cell_w if arrow_on else 0.0
+            ntext = (style["northArrowPt"] * 0.3528 * 1.3 / cell_h + 0.012) if arrow_on else 0.0
+            block_h = label_drop + bar_h + gap_arrow + ah + ntext
+            block_w = max(bar_frac if sb_ok else 0.0, 2 * aw if arrow_on else 0.0)
+            pad_x, pad_y = 0.045, 0.036
+            top_pad = pad_y
+            if p.get("tag"):
+                top_pad = max(top_pad, style["tagPt"] * 0.3528 * 1.2 / cell_h + 0.018)
+            ymin = pad_y
+            ymax = 1.0 - top_pad - block_h
+            if ymax < ymin:
+                ymax = ymin
+            ys = [ymin + (ymax - ymin) * i / 11.0 for i in range(12)]
+            xleft = pad_x
+            xright = 1.0 - pad_x - block_w
+            if xright < xleft:
+                xright = xleft
+            leg_in = legend_layout.get(key, {})
+            leg_corner = leg_in.get("corner") if leg_in.get("placement") == "inside" else None
+            occ = panel_occ.get(key)
+            _group_arrow_side = None
+            if group_mode and group_furniture.get("northArrowPanel") == [r, c]:
+                _group_arrow_side = "left" if group_furniture.get("northArrow") == "top-left" else "right"
+            cands = []
+            for side, x0 in (("left", xleft), ("right", xright)):
+                if _group_arrow_side and side != _group_arrow_side:
+                    continue
+                for y0 in ys:
+                    center_y = y0 + block_h / 2.0
+                    if leg_corner:
+                        same_side = leg_corner.endswith(side)
+                        same_vert = (center_y >= 0.5) == leg_corner.startswith("top")
+                        if same_side and same_vert:
+                            continue
+                    score = fraction(occ, x0, y0, block_w, block_h) if occ is not None else 0.0
+                    cands.append((score, -y0, 0 if side == "left" else 1, x0, y0, side))
+            if not cands:
+                cands = [(1.0, 0.0, 0, xleft, ymax, "left")]
+            score_b, _, _, bx, by, bside = min(cands)
+            furniture_layout[key] = {
+                "scaleBar": sb_ok,
+                "northArrow": bool(arrow_on),
+                "barLen": float(bar_len) if sb_ok else None,
+                "corner": ("top" if (by + block_h / 2.0) >= 0.57 else "bottom") + "-" + bside,
+                "x0": bx,
+                "y0": by + label_drop if sb_ok else by,
+                "block": [round(bx, 4), round(by, 4), round(block_w, 4), round(block_h, 4)],
+                "occupancy": round(float(score_b), 4),
+                "barFrac": round(bar_frac, 4),
+                "labelDrop": label_drop,
+                "blockBottom": by,
+            }
+
         any_below_legend = any(v.get("placement") == "below" for v in legend_layout.values())
         legend_h = float(layout.get("panelLegendHeightMm", 12.5)) if any_below_legend else 0.0
         legend_gap = float(layout.get("panelLegendGapMm", 1.2)) if any_below_legend else 0.0
@@ -1290,12 +1610,52 @@ def action_render(req):
         total_cell_h = cell_h + 2 * grat_margin
         row_step = total_cell_h + row_extra + gap_y
 
+        # Figure-level scale bar band (multi-panel group furniture).
+        group_scale_on = bool(group_furniture.get("scaleBar") and scale_unit_ok)
+        if group_furniture.get("scaleBar") and not scale_unit_ok:
+            warnings.append("groupFurniture.scaleBar：目标坐标系不是投影米制，已省略整版比例尺。")
+        group_furniture_band_h = 0.0
+        group_furniture_gap = 0.0
+        group_furniture_top = None
+        if group_scale_on:
+            _gf_label_h = float(style["scaleBarPt"]) * 0.3528 * 1.35
+            group_furniture_band_h = float(layout.get(
+                "groupFurnitureHeightMm", max(7.0, 0.4 + scale_bar_h_mm + 0.4 + _gf_label_h + 0.5)))
+            group_furniture_gap = float(layout.get("groupFurnitureGapMm", 2.0))
+
         title = spec.get("title") or ""
         title_lines = _wrap_by_em(title, style["titlePt"], W_mm - 2 * margin_mm) if title else []
         title_h = (len(title_lines) * style["titlePt"] * 0.352778 * 1.28 + 2.0) if title_lines else 0.0
         caption = spec.get("caption") or ""
         caption_lines = _wrap_by_em(caption, style["captionPt"], W_mm - 2 * margin_mm - 4) if caption else []
         caption_h = (len(caption_lines) * style["captionPt"] * 0.352778 * 1.34) if caption_lines else 0.0
+
+        # shared legends below the grid: one or several bands (v0.6)
+        shared_bottom_specs = [sl for sl in shared_legends if sl.get("placement") == "bottom"] if shared_legend_on else []
+        shared_bottom_heights = []
+        shared_legend_h = 0.0
+        shared_legend_gap = 0.0
+        shared_legend_top = None
+        if shared_bottom_specs:
+            shared_legend_gap = float(layout.get("sharedLegendGapMm", 3.0))
+            for _sl in shared_bottom_specs:
+                _sl_type = _sl.get("type", "classes")
+                if _sl_type == "classes":
+                    n_items_sl = len(_sl.get("items") or [])
+                    ncol_sl = int(_sl.get("ncol", max(1, min(6, n_items_sl or 1))))
+                    nrow_sl = int(math.ceil(n_items_sl / max(1, ncol_sl))) if n_items_sl else 1
+                    _lpt = float(style["legendPt"])
+                    _base = nrow_sl * _lpt * 0.3528 * 1.42 + max(0, nrow_sl - 1) * _lpt * 0.3528 * 0.35
+                    _h_sl = float(_sl.get("heightMm", max(8.0, _base + 2.2)))
+                elif _sl_type == "colorbar":
+                    _bt = float(_sl.get("barHeightMm", 2.8))
+                    _th = (float(style["legendTitlePt"]) * 0.3528 * 1.35) if _sl.get("label") else 0.0
+                    _h_sl = float(_sl.get("heightMm", 1.5 + _th + 0.6 + _bt + float(style["legendPt"]) * 0.3528 * 1.35 + 0.8))
+                else:
+                    raise ValueError("sharedLegends.type 目前支持 classes / colorbar")
+                _sl["_heightMm"] = _h_sl
+                shared_bottom_heights.append(_h_sl)
+            shared_legend_h = sum(shared_bottom_heights) + 2.0 * max(0, len(shared_bottom_heights) - 1)
 
         y_cursor = margin_mm
         if title_lines:
@@ -1305,8 +1665,15 @@ def action_render(req):
             title_top = None
         grid_top = y_cursor + col_header_h
         grid_bottom = grid_top + rows * row_step - gap_y
-        caption_top = grid_bottom + 3.0 if caption_lines else None
-        H_mm = (caption_top + caption_h + margin_mm) if caption_lines else (grid_bottom + margin_mm)
+        after_grid = grid_bottom
+        if group_scale_on:
+            group_furniture_top = after_grid + group_furniture_gap
+            after_grid = group_furniture_top + group_furniture_band_h
+        if shared_bottom_specs:
+            shared_legend_top = after_grid + shared_legend_gap
+            after_grid = shared_legend_top + shared_legend_h
+        caption_top = after_grid + 3.0 if caption_lines else None
+        H_mm = (caption_top + caption_h + margin_mm) if caption_lines else (after_grid + margin_mm)
         if H_mm > 1200:
             raise ValueError("版面高度超过 1200 mm，请减小单元格或减少行数")
         px_w, px_h = int(round(W_mm / 25.4 * dpi)), int(round(H_mm / 25.4 * dpi))
@@ -1462,6 +1829,44 @@ def action_render(req):
                         vals = gdf[field].astype(str).map(lambda x: colors_map.get(x, other))
                         gdf.plot(ax=ax, color=vals.tolist(), edgecolor=edge,
                                  linewidth=float(st.get("edgeWidth", st.get("lineWidth", 0.4))), alpha=alpha)
+                    elif stype in ("continuous", "graduated"):
+                        field = st.get("field")
+                        if not field or field not in gdf.columns:
+                            raise ValueError(f"panel ({r},{c}) 连续填色需要存在的数值字段 field")
+                        s_vals = gdf[field]
+                        try:
+                            vals = s_vals.astype(float).to_numpy(dtype=float)
+                        except Exception:
+                            raise ValueError(f"panel ({r},{c}) 字段 {field!r} 不是可转成数值的连续字段")
+                        pal_ref = st.get("palette") or st.get("colors") or "seq-qingbo-05"
+                        colors = resolve_colors(pal_ref)
+                        if isinstance(pal_ref, str):
+                            used_palettes.append(pal_ref)
+                        if st.get("reverse"):
+                            colors = list(reversed(colors))
+                        vmin = st.get("vmin", (st.get("range") or [None, None])[0])
+                        vmax = st.get("vmax", (st.get("range") or [None, None])[1])
+                        finite = vals[np.isfinite(vals)]
+                        if vmin is None:
+                            vmin = float(finite.min()) if finite.size else 0.0
+                        if vmax is None:
+                            vmax = float(finite.max()) if finite.size else 1.0
+                        vmin, vmax = float(vmin), float(vmax)
+                        if vmax <= vmin:
+                            vmax = vmin + 1.0
+                        cmap = LinearSegmentedColormap.from_list("map_cmap", colors, N=256)
+                        norm = Normalize(vmin=vmin, vmax=vmax, clip=True)
+                        c_list = []
+                        for vv in vals:
+                            if not np.isfinite(vv):
+                                c_list.append(st.get("other", "#D9D9D9"))
+                            else:
+                                c_list.append(cmap(norm(float(vv))))
+                        gdf.plot(ax=ax, color=c_list, edgecolor=edge,
+                                 linewidth=float(st.get("edgeWidth", st.get("lineWidth", 0.4))), alpha=alpha)
+                        p_info["color_mappable"] = ScalarMappable(norm=norm, cmap=cmap)
+                        p_info["vmin"] = float(vmin)
+                        p_info["vmax"] = float(vmax)
                     else:
                         color = st.get("color", "#BDBDBD")
                         geom_types = set(str(x).lower() for x in gdf.geom_type.dropna().unique())
@@ -1543,18 +1948,19 @@ def action_render(req):
                                     fontsize=style["tagPt"], color=text_color, zorder=30))
 
             # ------------- scale bar -------------
+            fp = furniture_layout.get((r, c))
             scale_bar_drawn = False
             if p.get("scaleBar", False):
                 if not target_pc.is_projected:
                     warnings.append(f"panel ({r},{c})：地图是地理坐标系，未画自动比例尺；可在 spec.crs 选择投影坐标系（可用 gis_map_inspect 的 projectionSuggestions）")
                 elif (not target_pc.axis_info) or (str(target_pc.axis_info[0].unit_name).lower() not in ("metre", "meter", "m")):
                     warnings.append(f"panel ({r},{c})：投影坐标单位不是米，未画自动比例尺（避免把英尺等单位误标成 km/m）")
-                else:
+                elif fp and fp.get("scaleBar"):
                     ext_w = final_extent[2] - final_extent[0]
-                    bar_len = _nice_length(ext_w * 0.28)
+                    bar_len = fp["barLen"]
                     if bar_len and bar_len > 0:
                         frac = bar_len / ext_w
-                        x0, y0 = 0.045, 0.036
+                        x0, y0 = fp["x0"], fp["y0"]
                         bar_h_frac = scale_bar_h_mm / cell_h
                         scale_bar_drawn = True
                         half = frac / 2.0
@@ -1567,7 +1973,12 @@ def action_render(req):
                         km = bar_len >= 1000
                         unit = "km" if km else "m"
                         denom = 1000.0 if km else 1.0
-                        for frac_x, lab, align in ((0, "0", "center"), (0.5, _fmt(bar_len / 2 / denom), "center"), (1, _fmt(bar_len / denom) + (" " + unit), "center")):
+                        _bar_w_local = frac * cell_w
+                        _tick_labels = [(0.0, "0", "left")]
+                        if _bar_w_local >= 24.0:
+                            _tick_labels.append((0.5, _fmt(bar_len / 2 / denom), "center"))
+                        _tick_labels.append((1.0, _fmt(bar_len / denom) + (" " + unit), "right"))
+                        for frac_x, lab, align in _tick_labels:
                             deco.append(ax.text(x0 + frac * frac_x, y0 - 0.012, lab, transform=ax.transAxes, ha=align, va="top",
                                                 fontsize=style["scaleBarPt"], color=text_color, zorder=41))
             # ------------- north arrow -------------
@@ -1578,10 +1989,10 @@ def action_render(req):
                 ah = arrow_h_mm / cell_h
                 aw = (arrow_h_mm * 0.36) / cell_w   # half-width in axes fraction
                 if scale_bar_drawn:
-                    base_y = 0.036 + (scale_bar_h_mm / cell_h) + (style["scaleBarPt"] * 0.3528 * 1.3 + 1.8) / cell_h
+                    base_y = fp["y0"] + (scale_bar_h_mm / cell_h) + (style["scaleBarPt"] * 0.3528 * 1.3 + 1.8) / cell_h
                 else:
-                    base_y = 0.036
-                cx = 0.045 + aw
+                    base_y = fp["y0"] if fp else 0.036
+                cx = (fp["x0"] if fp else 0.045) + aw
                 apex = (cx, base_y + ah)
                 notch = (cx, base_y + ah * 0.28)
                 right_pt = (cx + aw, base_y)
@@ -1760,7 +2171,197 @@ def action_render(req):
             label_stats["skippedSamples"] = label_stats["skippedSamples"][:12]
 
         # --- save ---------------------------------------------------------
+        # --- figure-level scale-bar band (v0.6 group furniture) ---------
+        if group_scale_on:
+            gf_total_w = W_mm - 2 * margin_mm
+            gf_ax = add_mm(margin_mm, group_furniture_top, gf_total_w, group_furniture_band_h)
+            gf_ax.set_axis_off()
+            _gf_ext_w = final_extent[2] - final_extent[0]
+            _gf_bar_len = _nice_length(_gf_ext_w * 0.28)
+            if _gf_bar_len and _gf_bar_len > 0:
+                _gf_bar_w_mm = _gf_bar_len / _gf_ext_w * cell_w
+                _gf_frac = _gf_bar_w_mm / gf_total_w
+                _gf_x0 = (1.0 - _gf_frac) if group_furniture.get("scaleBar") == "bottom-right" else 0.0
+                _gf_bar_h_frac = scale_bar_h_mm / group_furniture_band_h
+                _gf_y0 = 1.0 - (0.4 + scale_bar_h_mm) / group_furniture_band_h
+                gf_ax.add_patch(mpatches.Rectangle((_gf_x0, _gf_y0), _gf_frac / 2.0, _gf_bar_h_frac,
+                                                    transform=gf_ax.transAxes, facecolor="#111111",
+                                                    edgecolor="#111111", linewidth=0.5, zorder=40))
+                gf_ax.add_patch(mpatches.Rectangle((_gf_x0 + _gf_frac / 2.0, _gf_y0), _gf_frac / 2.0, _gf_bar_h_frac,
+                                                    transform=gf_ax.transAxes, facecolor="#FFFFFF",
+                                                    edgecolor="#111111", linewidth=0.5, zorder=40))
+                _gf_km = _gf_bar_len >= 1000
+                _gf_unit = "km" if _gf_km else "m"
+                _gf_denom = 1000.0 if _gf_km else 1.0
+                _gf_lab_y = 1.0 - (0.4 + scale_bar_h_mm + 0.4) / group_furniture_band_h
+                _gf_labs = ("0", _fmt(_gf_bar_len / 2.0 / _gf_denom),
+                            _fmt(_gf_bar_len / _gf_denom) + " " + _gf_unit)
+                _gf_ticks = [(0.0, _gf_labs[0], "left")]
+                if _gf_bar_w_mm >= 24.0:
+                    _gf_ticks.append((0.5, _gf_labs[1], "center"))
+                _gf_ticks.append((1.0, _gf_labs[2], "right"))
+                for _gf_frac_x, _gf_lab, _gf_ha in _gf_ticks:
+                    gf_ax.text(_gf_x0 + _gf_frac * _gf_frac_x, _gf_lab_y, _gf_lab, transform=gf_ax.transAxes,
+                               ha=_gf_ha, va="top", fontsize=style["scaleBarPt"], color=text_color, zorder=41)
+                group_furniture["barLen"] = float(_gf_bar_len)
+                group_furniture["barWidthMm"] = round(_gf_bar_w_mm, 2)
+                group_furniture["bandTopMm"] = round(group_furniture_top, 2)
+                group_furniture["bandHeightMm"] = round(group_furniture_band_h, 2)
+
+        # --- shared legends (v0.6) --------------------------------------
+        def _shared_row_index(sl):
+            sc = sl.get("scope", "all")
+            if isinstance(sc, dict):
+                if str(sc.get("by", "")).lower() == "row":
+                    return int(sc.get("index", 0))
+                return None
+            if isinstance(sc, str):
+                ss = sc.lower().replace(" ", "")
+                if ss.startswith("row:"):
+                    return int(ss.split(":", 1)[1])
+                if ss == "row":
+                    return int(sl.get("index", sl.get("row", 0)))
+            return None
+
+        def _shared_source_key(sl):
+            src = sl.get("sourcePanel")
+            if src is not None:
+                if isinstance(src, str):
+                    try:
+                        return tuple(int(x.strip()) for x in src.replace(" ", "").split(","))
+                    except Exception:
+                        return None
+                if isinstance(src, dict):
+                    return (int(src.get("row", 0)), int(src.get("col", 0)))
+                if isinstance(src, (list, tuple)) and len(src) == 2:
+                    return (int(src[0]), int(src[1]))
+                return None
+            row_idx = _shared_row_index(sl)
+            keys_here = list(draw_info.keys())
+            if row_idx is not None:
+                keys_here = [k for k in keys_here if k[0] == row_idx]
+            return next((k for k in keys_here if "color_mappable" in draw_info.get(k, {})), None)
+
+        def _shared_set_ticks(cb, sl, sinfo, default_count=3):
+            ticks = sl.get("ticks")
+            if ticks is None and sinfo.get("vmin") is not None and sinfo.get("vmax") is not None:
+                vmin_s, vmax_s = float(sinfo["vmin"]), float(sinfo["vmax"])
+                if default_count <= 1:
+                    ticks = [vmin_s]
+                else:
+                    ticks = [vmin_s + (vmax_s - vmin_s) * i / (default_count - 1) for i in range(default_count)]
+            if ticks:
+                cb.set_ticks([float(x) for x in ticks])
+                if sl.get("tickLabels"):
+                    cb.set_ticklabels([str(x) for x in sl["tickLabels"]])
+                else:
+                    cb.set_ticklabels([_fmt(x) for x in ticks])
+
+        # bottom shared legends: stacked bands under the grid / group scale bar
+        if shared_bottom_specs:
+            _sl_cursor = shared_legend_top
+            for sl in shared_bottom_specs:
+                sltype = sl.get("type", "classes")
+                sl_h = float(sl["_heightMm"])
+                sl_top = _sl_cursor
+                if sltype == "classes":
+                    sl_items = sl.get("items") or []
+                    sl_handles = [mpatches.Patch(facecolor=it.get("color", "#cccccc"),
+                                                 edgecolor=it.get("edge", "#666666"), linewidth=0.4,
+                                                 label=str(it.get("label", ""))) for it in sl_items]
+                    if sl_handles:
+                        sl_ax = add_mm(margin_mm, sl_top, W_mm - 2 * margin_mm, sl_h)
+                        sl_ax.set_axis_off()
+                        sl_ncol = int(sl.get("ncol", max(1, min(6, len(sl_handles)))))
+                        sl_ax.legend(handles=sl_handles, loc=sl.get("loc", "center"), ncol=sl_ncol,
+                                     frameon=False, fontsize=float(style["legendPt"]),
+                                     handlelength=1.15, handleheight=0.85,
+                                     handletextpad=0.5, columnspacing=1.4,
+                                     borderaxespad=0.0, labelspacing=0.55)
+                elif sltype == "colorbar":
+                    src_key = _shared_source_key(sl)
+                    if src_key not in draw_info or "color_mappable" not in draw_info.get(src_key, {}):
+                        warnings.append("sharedLegends: colorbar 找不到可用的色带来源，已跳过；可设 sourcePanel 或 scope 指明来源 panel。")
+                    else:
+                        src_info = draw_info[src_key]
+                        sl_label = sl.get("label", "")
+                        sl_title_pt = float(style["legendTitlePt"])
+                        sl_pt = float(style["legendPt"])
+                        sl_label_h = (sl_title_pt * 0.3528 * 1.35) if sl_label else 0.0
+                        if sl_label:
+                            fig.text(0.5, 1.0 - (sl_top + 0.5) / H_mm, sl_label, ha="center", va="top",
+                                     fontsize=sl_title_pt, color=text_color)
+                        sl_bar_h = float(sl.get("barHeightMm", 2.8))
+                        sl_bar_w = float(sl.get("widthMm", min(W_mm - 2 * margin_mm - 30.0, 90.0)))
+                        sl_bar_top = sl_top + 1.0 + sl_label_h
+                        sl_cax = fig.add_axes([(W_mm - sl_bar_w) / 2.0 / W_mm,
+                                               1.0 - (sl_bar_top + sl_bar_h) / H_mm,
+                                               sl_bar_w / W_mm, sl_bar_h / H_mm])
+                        sl_cb = ColorbarBase(sl_cax, cmap=src_info["color_mappable"].get_cmap(),
+                                             norm=src_info["color_mappable"].norm, orientation="horizontal")
+                        sl_cb.outline.set_linewidth(0.45)
+                        sl_cb.outline.set_edgecolor("#333333")
+                        _shared_set_ticks(sl_cb, sl, src_info, default_count=3)
+                        sl_cb.ax.tick_params(labelsize=sl_pt, length=2.2, width=0.4, pad=1.2)
+                        sl_tls = sl_cb.ax.get_xticklabels()
+                        if len(sl_tls) >= 2:
+                            sl_tls[0].set_ha("left")
+                            sl_tls[-1].set_ha("right")
+                _sl_cursor += sl_h + 2.0
+
+        # right-side vertical colorbars: one can be centred on its scoped row
+        if shared_right_specs:
+            _right_band_left = W_mm - margin_mm - shared_right_w
+            for sl in shared_right_specs:
+                src_key = _shared_source_key(sl)
+                if src_key not in draw_info or "color_mappable" not in draw_info.get(src_key, {}):
+                    warnings.append("sharedLegends(右): colorbar 找不到可用的色带来源，已跳过；可设 sourcePanel 或 scope 指明来源 panel。")
+                    continue
+                src_info = draw_info[src_key]
+                row_idx = _shared_row_index(sl)
+                if row_idx is not None:
+                    if not (0 <= row_idx < rows):
+                        warnings.append(f"sharedLegends(右): scope row:{row_idx} 超出行数，已跳过。")
+                        continue
+                    _cy = grid_top + row_idx * row_step + total_cell_h / 2.0
+                else:
+                    _cy = (grid_top + grid_bottom) / 2.0
+                _len = float(sl.get("lengthMm", min(60.0, max(24.0, total_cell_h * 0.55))))
+                if total_cell_h > 2.0:
+                    _len = min(_len, total_cell_h - 2.0)
+                _rtop = _cy - _len / 2.0
+                _bw = float(sl.get("barWidthMm", 3.2))
+                _rx = _right_band_left + 2.0
+                _rcax = fig.add_axes([_rx / W_mm, 1.0 - (_rtop + _len) / H_mm,
+                                      _bw / W_mm, _len / H_mm])
+                _rcb = ColorbarBase(_rcax, cmap=src_info["color_mappable"].get_cmap(),
+                                    norm=src_info["color_mappable"].norm, orientation="vertical")
+                _rcb.outline.set_linewidth(0.45)
+                _rcb.outline.set_edgecolor("#333333")
+                _shared_set_ticks(_rcb, sl, src_info, default_count=5)
+                _rcb.ax.tick_params(labelsize=float(style["legendPt"]), length=2.2, width=0.4, pad=1.2)
+                if sl.get("label"):
+                    _rcb.set_label(sl["label"], fontsize=float(style["legendTitlePt"]), labelpad=2.0)
+
+        # --- save ---------------------------------------------------------
+        export_request = spec.get("exportFormats") or []
+        if isinstance(export_request, str):
+            export_request = [export_request]
+        export_formats = []
+        for _fmt_item in export_request:
+            _f = str(_fmt_item).lower().strip().lstrip(".")
+            if _f in ("png", ""):
+                continue
+            if _f not in ("pdf", "svg"):
+                raise ValueError(f"exportFormats 暂只支持 pdf / svg（收到 {_fmt_item!r}）")
+            if _f not in export_formats:
+                export_formats.append(_f)
         fig.savefig(out_path, dpi=dpi, facecolor=bg, metadata={"Software": "dsh-map-png"})
+        export_files = {}
+        for _f in export_formats:
+            _ep = out_path.with_suffix("." + _f)
+            fig.savefig(_ep, facecolor=bg)
+            export_files[_f] = str(_ep)
         plt.close(fig)
         with Image.open(out_path) as im:
             wpx_out, hpx_out = im.size
@@ -1776,8 +2377,17 @@ def action_render(req):
             "layout": {
                 "rows": rows, "columns": cols,
                 "cellWidthMm": round(cell_w, 2), "cellHeightMm": round(cell_h, 2),
-                "gapXMm": gap_x, "gapYMm": gap_y,
+                "gapXMm": round(gap_x_visible, 2), "gapYMm": round(gap_y_visible, 2),
+                "gapMode": "visible-footprint",
+                "gapStructuralMm": {"x": round(gap_x, 2), "y": round(gap_y, 2)},
+                "gapActualVisibleMm": {
+                    "x": round(gap_x + 2 * _pad_nominal, 2),
+                    "y": round(gap_y + 2 * _pad_nominal, 2),
+                },
                 "legendBandMm": legend_h if any_below_legend else 0,
+                "sharedLegendHeightMm": round(shared_legend_h if shared_legend_on else 0.0, 2),
+                "sharedRightLegendWidthMm": round(shared_right_w, 2),
+                "groupFurnitureBandMm": round(group_furniture_band_h if group_scale_on else 0.0, 2),
                 "graticuleMarginMm": round(grat_margin, 2),
                 "edgePadMm": round(edge_pad_mm, 2) if not extent_is_explicit else 0,
                 "edgePadActualMm": {"x": round(edge_pad_x_mm, 2), "y": round(edge_pad_y_mm, 2)},
@@ -1797,6 +2407,23 @@ def action_render(req):
                 "northArrowHeightMm": round(arrow_h_mm, 2),
             },
             "legendLayout": {f"{r},{c}": v for (r, c), v in legend_layout.items()},
+            "cartographyUsed": cartography_used,
+            "userConfirmation": spec.get("userConfirmation"),
+            "furniturePlacement": {
+                f"{r},{c}": {
+                    "corner": v.get("corner"),
+                    "occupancy": v.get("occupancy"),
+                    "block": v.get("block"),
+                    "scaleBar": bool(v.get("scaleBar")),
+                    "northArrow": bool(v.get("northArrow")),
+                } for (r, c), v in furniture_layout.items()
+            },
+            "sharedLegendUsed": shared_legend_on,
+            "sharedLegendsUsed": len(shared_legends),
+            "groupFurnitureUsed": bool(group_mode),
+            "groupFurniture": group_furniture if group_mode else None,
+            "exportFormats": export_formats,
+            "exportFiles": export_files,
             "crs": _crs_label(target_crs),
             "crsName": target_s.get("name"),
             "crsInfo": crs_info,

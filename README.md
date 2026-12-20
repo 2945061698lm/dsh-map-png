@@ -1,16 +1,37 @@
 # dsh-map-png
 
-DeepSeek Harness 的本地纯 Python 地图出图插件。给一份矢量/栅格数据和一张“制图单” JSON，它会按真实数据范围自动排版、配色、加图例/比例尺/经纬网并输出 PNG。
+DeepSeek Harness 的本地纯 Python 地图出图插件。给一份矢量/栅格数据和一张“制图单” JSON，它会按真实数据范围自动排版、配色、加图例/比例尺/经纬网并输出 PNG（可选 PDF/SVG）。
 
 - 纯本机处理，不联网、不上传数据；不需要 QGIS / ArcGIS。
-- 输出 PNG（预览 120–150 dpi，成图 300 dpi）。
-- 当前版本 **0.5.0**，许可证 **MIT**。
+- 按地图框短边与 `decorScale` 统一缩放图例/比例尺/指北针；经纬网、矢量标注避让、紧数据范围 + 1 mm 安全冗余、双线图廓。
+- 输出 PNG 300 dpi；`exportFormats:["pdf","svg"]` 时额外导出矢量文件。
+- 当前版本 **0.6.0**，许可证 **MIT**。
 
 ![合成行政区示例](examples/demo-admin-150dpi.png)
 
 *仓库自带示例为合成数据（甲区—己区），不是真实行政区。*
 
-**0.5 投影选择流程**：数据是地理坐标系时，`gis_map_inspect` 返回 `projectionChoiceRequired:true` 与带编号的 `projectionSuggestions`（crs、name、why、recommended），供使用者选择；没有设置 `spec.crs` 的 `gis_map_render` 会返回 `errorCode:"projection_choice_required"` 和同一组选项，不会悄悄出图。把选中的 crs 写入 `spec.crs` 后，引擎在内存中重投影并生成比例尺（`crsInfo.reprojected:true`）。只有明确只要经纬度示意图时才设 `allowGeographic:true`。
+## 怎么用（一次确认，直接成图）
+
+助手先调用 `gis_map_inspect` 查数据。返回里包括：
+
+1. **投影选项**（仅地理坐标）：`projectionSuggestions`，每项带 `option` 编号、`crs`、`name`、`why`、`recommended`。
+2. **制图形式**（所有数据）：`cartographyChoices`——`orientation`（经纬网式 / 指北针式 / 无方向元素）、`frame`（双线 / 单线 / 无图框）、`scaleBar`（要 / 不要）。
+3. **`userFacingChoiceCard`**：可直接贴给使用者看的中文方案卡。
+
+助手必须把方案卡展示给使用者，等到**明确回复**后，才在制图单里写选择并记下确认回执：
+
+```json
+{
+  "crs": "EPSG:32651",
+  "cartography": { "orientation": "graticule", "frame": "double", "scaleBar": true },
+  "userConfirmation": { "confirmed": true, "reply": "用户的原话或勾选结果" }
+}
+```
+
+然后直接调用 `gis_map_render` 出最终图（默认 300 dpi）。**不再自动先出预览做第二轮审核**；用户主动要求“先看预览”才出低 dpi。
+
+门禁：没选投影/形式时返回 `projection_choice_required` / `cartography_choice_required`；两者都填了但没有合法 `userConfirmation` 时返回 `user_confirmation_required`——不会因为助手自己把值写进 JSON 就放行。确认回执是流程留痕，不是密码学证明：**不能伪造用户回复，也不能把“风格和论文一致”之类的模糊偏好当成已选。**
 
 ## 安装
 
@@ -32,7 +53,7 @@ setx PNGMAP_PYTHON "C:\Path\to\python.exe"
 
 ### 2. 安装到 DeepSeek Harness
 
-把整个 `dsh-map-png-0.5.0` 文件夹解压到固定位置（不要只复制 `index.js`）。它的 `package.json` 已声明 `dsh.bundle.patch`；在 DSH 的插件管理里用本地 bundle 安装/选择这个目录，并确认它已启用：
+把整个 `dsh-map-png-0.6.0` 文件夹解压到固定位置（不要只复制 `index.js`）。它的 `package.json` 已声明 `dsh.bundle.patch`；在 DSH 的插件管理里用本地 bundle 安装/选择这个目录，并确认它已启用：
 
 - `gis_map_inspect`
 - `gis_map_render`
@@ -44,65 +65,36 @@ setx PNGMAP_PYTHON "C:\Path\to\python.exe"
 
 > 用地图出图插件，把这份数据出一张带经纬网的 300 dpi 地图。
 
-## 最小示例（仓库自带合成数据）
+## 0.6 新增
 
-`examples/demo-admin.json` 使用同目录的 `examples/demo-admin.geojson`，可用下面的方式重出：
+- **制图方案卡 / 形式门禁 + 用户确认回执**：`spec.cartography` 与 `spec.userConfirmation` 必填。`orientation`、`frame`、`scaleBar` 一起确定；经纬网式必须有单线/双线图框且不再画指北针；指北针式不画经纬网；不能同时开。
+- **间距改为可见空白口径**：`gapXMm / gapYMm` 是相邻地图数据 footprint 之间的可见间隙。引擎用 `structGap=max(0, gap−2×edgePadMm)` 反推结构空隙，所以写 `gapXMm:3.5` 就是 3.5 mm，不再变成 5.5 mm。`layout.gapActualVisibleMm` / `gapStructuralMm` 可核对；`edgePadMm` 默认 1 mm 的安全冗余不变。
+- **整版级比例尺 / 指北针 `groupFurniture`**：多 panel 时 panel 级 `northArrow` / `scaleBar` 标记自动提升为整版只出一次。指北针在整版左上/右上角格一次；比例尺移出 panel，放在整组下方独立附件带（在 shared legend 上方），默认右下、可左下。可显式 `"groupFurniture":{"northArrow":"top-left","scaleBar":"bottom-right"}`。结果 `groupFurnitureUsed` / `groupFurniture` 可查。单一比例尺只适用于各 panel 同范围、同比例。
+- **共享图例升级 `sharedLegends`**：旧的 `sharedLegend` 仍支持 classes 或 colorbar，整组下方一套。新增列表写法，支持 `scope:"all"` 或 `scope:"row:0"`、`placement:"bottom"|"right"`：可给每行各一条连续色带，横向放整组下方，或纵向放整组最右侧（自动预留右栏宽度）。`colorbar` 从来源 panel 的同一 cmap/norm 取色，带 `label`、`ticks`、`tickLabels` 可选。
+- **矢量连续填色**：`style.type:"continuous"`（或 `graduated`）+ `field` + `palette/colors` + 可选 `vmin/vmax`；与 `colorbar` 图例共用映射。离散分级仍用 `categorical` + `classes`。
+- **PDF / SVG 导出**：顶层 `"exportFormats": ["pdf", "svg"]`，路径见 `exportFiles`。
+- **单幅比例尺 + 指北针自动选位**：单 panel 时仍在数据空白里自动选 block（占用率最低、其次更高、再左侧，并避开框内图例角）。结果 `furniturePlacement` 给 corner / occupancy / block。
+- **地理坐标显示纵横比修复（0.4.1 起）**：格高按 `1/cos(中纬度)` 修正；`layout.aspectCorrection` 可查。
 
-```powershell
-# request.json: {"action":"render","specPath":"...\\examples\\demo-admin.json","dpi":150}
-python -X utf8 engine/map_engine.py request.json result.json
-```
+## 其它功能
 
-制图单核心字段：
-
-```json
-{
-  "canvas": { "widthMm": 150, "dpi": 150, "marginMm": 4 },
-  "edgePadMm": 1.0,
-  "crs": "EPSG:32651",
-  "decorScale": 1.0,
-  "panels": [{
-    "row": 0, "col": 0, "tag": "(a)",
-    "layers": [{ "path": "demo-admin.geojson", "style": "..." }],
-    "graticule": { "step": 0.5 },
-    "scaleBar": true,
-    "legend": { "type": "classes", "placement": "auto", "items": [] }
-  }]
-}
-```
-
-完整规则见 `skill/SKILL.md`（安装后以 `dsh-map-png` 技能出现）。要点：
-
-- **范围**：先取栅格有效像元或矢量真实几何的紧边界，再四周固定留 `edgePadMm`（默认 1 mm）的纸面安全冗余；图框线不会压到数据。投影后不再留投影前矩形的影子空白。
-- **投影**：地理坐标不再默默按原 CRS 出图——`gis_map_inspect` / `gis_map_render` 返回带编号的 `projectionSuggestions`，使用者选定后把 `crs` 写进 `spec.crs` 才会在内存中重投影。结果 `crsInfo` 有往返误差与距离核对。
-- **排版**：给定页宽、数据高宽比、经纬网刻度带后自动算每格地图框和页高；支持单幅和 m×n 规则网格。
-- **图面附件比例**：`decorScale` 统一缩放；图例、比例尺、指北针字号/尺寸由地图框短边 S 的比例自动算。
-- **图例**：有图框且空白够时，`legend.placement:"auto"` 自动放进框内空白角；否则退回框外下方。框内图例使用半透明白底。
-- **经纬网与图框**：`graticule` 开启默认双线图廓；经/纬度数字在框外（左右纬度竖排）并带短刻度线。**有经纬网自动省略指北针**。`frame:{double:false,...}` 可改单线。
-- **标注避让**：矢量 `labels` 用真实文字包围盒做贪心避让；`only` / `exclude` / `overrides`（`dxPt`、`dyPt`、`leader:true`）可点名保留、手动偏移并画引线，`labelStats` 报告 placed/skipped/leaders。
-- **配色**：`engine/palettes.json` 提供 10 套自选色卡；`engine/reference-palettes.json` 附公开来源的参考色表（出处和状态各有说明，使用前请自行核对原规范）。
+- **投影**：`gis_map_inspect` 对地理坐标返回 `projectionSuggestions`（UTM / CGCS2000 3°带 / 中国 Albers）；选定的 `crs` 写进 `spec.crs` 后，引擎在内存中重投影（不改源文件），结果 `crsInfo` 有 `reprojected`、往返误差、距离核对。只有明确要经纬度示意图时才 `allowGeographic:true`。
+- **自动排版**：有效数据紧范围 + 1 mm 纸面安全冗余（`edgePadMm`）；经纬网外刻度带；图例优先放框内空白角（`legend.placement:"auto"`）；按数据宽高比算格高、页面高度自动。
+- **形式与细节**：双线图廓、经纬网度数字在图框外（左右纬度竖排）、标注避让与手动 `only/exclude/overrides` 引线、`decorScale` 统一缩放。
 
 ## 已知限制
 
-- 只支持规则 rows×columns 网格；不支持自由拼版、位置示意图/inset、顶部共享图例。
-- 只出 PNG，不交付 QGIS/ArcGIS 工程文件。
-- 双线图廓的内缩默认 0.8 mm；若把 `edgePadMm` 调到比它小，数据可能压到边框带。
-- 经纬网外置刻度带目前对所有 panel 统一预留；`edgePadMm` 的 1 mm 是实测默认值，大图/小图可自行在 0–5 内调。
-- 标注是贪心框避让，不是全局最优；没有沿线标注。框内图例的占位检测是 220 列低分辨率栅格化，必须看预览。
-- 0.4.1 修复了地理坐标（未指定投影）的显示纵横比：格高按 `1/cos(中纬度)` 修正，不会再出现高纬省地图在格内被横向压窄、相邻图看似间距更大的问题。`layout.aspectCorrection` 会报告修正系数。`crs` 仍为 EPSG:4326 时，全省形状的显示比例按中纬度近似。
+- 只支持规则 rows×columns 网格；不支持自由拼版、位置示意图/inset。
+- 只有一个整版共用比例尺；不支持每个 panel 各自不同比例尺的混合摆放。
+- 右侧色带栏统一宽度（`layout.sharedRightLegendWidthMm`，默认 18 mm），同一行建议只放一条；不支持每行不同宽度右栏。
+- 标注是贪心框避让，非全局最优；自动标注不加引线。没有沿线标注。
+- 图例框内占位和单幅 furniture 选位基于 220 列低分辨率栅格化，不是逐像素保证。
+- 双线图廓内缩 0.8 mm；若 `edgePadMm` 小于它，数据可能压到边框带。没有齿形刻度带。
+- 已实测平台 Windows + Python 3.13；其他系统需设 `PNGMAP_PYTHON` 指向带依赖的 Python。
 
-## 文件说明
+## 开发与测试
 
-| 路径 | 内容 |
-|---|---|
-| `index.js` / `cordis.patch.yml` / `package.json` | DSH 插件入口和 bundle 声明 |
-| `engine/map_engine.py` | 本机 Python 渲染内核（inspect + render） |
-| `engine/palettes.json`、`reference-palettes.json` | 自选色卡与带出处的参考色表 |
-| `skill/SKILL.md` | 给助手看的制图单规范 |
-| `locale/*.json`、`icon.svg` | 插件管理里的标题/描述/图标 |
-| `examples/demo-admin.*` | 合成数据、制图单、示例成图 |
-
-## 许可证
-
-代码、文档和自带合成示例按 **MIT** 许可发布，见 `LICENSE`。参考色表文件里记录了各自公开来源和状态；它们不表示对原数据集/规范享有任何额外权利，使用前请遵循原来源要求。第三方 Python 包遵循各自许可证。
-
+- 引擎：`engine/map_engine.py`；技能规范：`skill/SKILL.md`。
+- 回归测试：`tests/test_geographic_aspect.py`（地理纵横比 + 投影/形式门禁）、`tests/test_v06_features.py`（确认回执、可见间距、整版附件、共享图例、连续色带、PDF/SVG）。
+- 示例：`examples/demo-admin.json` 与同目录合成数据 `demo-admin.geojson`；`tests/` 用临时生成的合成格子数据测试全部功能。
+- 公开开源仓库：https://github.com/2945061698lm/dsh-map-png （MIT）。

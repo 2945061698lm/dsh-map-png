@@ -75,5 +75,14 @@
         ]
       }
     }
-  ]
+  ],
+  "cartography": {
+    "orientation": "graticule",
+    "frame": "double",
+    "scaleBar": true
+  },
+  "userConfirmation": {
+    "confirmed": true,
+    "reply": "示例用户选择：经纬网式、双线图廓、要比例尺"
+  }
 }

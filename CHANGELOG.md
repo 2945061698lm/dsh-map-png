@@ -1,4 +1,15 @@
-﻿# Changelog
+# Changelog
+
+## 0.6.0 — 2026-12-20
+
+- **Cartography choice card + confirmation receipt**: `gis_map_inspect` returns `cartographyChoices` and a ready-to-paste `userFacingChoiceCard`; `gis_map_render` requires `spec.cartography` and `spec.userConfirmation` (`confirmed:true`, non-empty `reply`). Missing receipt returns `user_confirmation_required` instead of rendering.
+- **Visible-gap semantics**: `gapXMm` / `gapYMm` now mean the visible gap between adjacent data footprints; structGap = max(0, gap - 2*edgePadMm). Reports `layout.gapActualVisibleMm` / `gapStructuralMm`.
+- **Group-level furniture**: in multi-panel grids panel-level scaleBar/northArrow flags are promoted to one figure-level placement; north arrow top-left/top-right corner once, scale bar in a thin bottom band (bottom-right default, bottom-left optional) via `groupFurniture`. Reports `groupFurnitureUsed`, `groupFurniture`, `layout.groupFurnitureBandMm`.
+- **Scoped shared legends**: `sharedLegends` accepts `scope:"all"|"row:N"`, `placement:"bottom"|"right"` and `type:"classes"|"colorbar"`; one shared colorbar can be placed below (horizontal) or right (vertical, row centre). Old `sharedLegend` still works.
+- **Continuous vector fill**: `style.type:"continuous"` (alias `graduated`) with `field`, palette/colors and optional vmin/vmax; shares the same cmap/norm with the colorbar legend.
+- **PDF/SVG export**: top-level `exportFormats:["pdf","svg"]`, paths in `exportFiles`.
+- Single-panel furniture auto-placement scans data occupancy; narrow scale bars drop the middle label to avoid text collision.
+- Tests: `tests/test_v06_features.py` covers confirmation receipt, visible gap, group furniture, shared legend, continuous vector fill and right/bottom colorbars; previous tests still pass.
 
 ## 0.5.0 — 2026-12-20
 

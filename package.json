@@ -1,10 +1,10 @@
 {
   "name": "dsh-map-png",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "MIT",
   "author": "dsh-map-png contributors",
   "type": "module",
-  "description": "Local pure-Python PNG map-plate plugin for DeepSeek Harness: inspect real data bounds, auto-layout single or m x n thematic maps, apply curated palettes, legends, graticules, scale bars and collision-aware labels.",
+  "description": "Local pure-Python PNG map-plate plugin for DeepSeek Harness: cartography choice card with user confirmation, visible-gap auto layout, group-level scale bar/north arrow, shared colorbars and continuous vector fills, PDF/SVG export and collision-aware labels.",
   "keywords": [
     "deepseek-harness",
     "dsh-plugin",
@@ -12,6 +12,8 @@
     "cartography",
     "map",
     "png",
+    "pdf",
+    "svg",
     "python"
   ],
   "exports": {
@@ -29,7 +31,8 @@
     "icon.svg",
     "README.md",
     "LICENSE",
-    "requirements.txt"
+    "requirements.txt",
+    "tests"
   ],
   "dsh": {
     "bundle": {

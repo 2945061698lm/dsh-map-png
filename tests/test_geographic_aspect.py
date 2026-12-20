@@ -40,6 +40,8 @@ def run_case(lat: float) -> tuple[float, float]:
             "canvas": {"widthMm": 120, "dpi": 100, "marginMm": 3},
             "edgePadMm": 0,
             "allowGeographic": True,  # only this test wants a degree-based display
+            "cartography": {"orientation": "none", "frame": "none", "scaleBar": False},
+            "userConfirmation": {"confirmed": True, "reply": "测试：无方向、无图框、不要比例尺"},
             "panels": [{
                 "row": 0, "col": 0,
                 "layers": [{
@@ -109,8 +111,12 @@ def test_projection_choice_gate() -> None:
         assert not first["ok"] and first.get("errorCode") == "projection_choice_required", first
         options = first.get("projectionSuggestions") or []
         assert options and "option 1:" in first["error"], first.get("error")
+        assert first.get("cartographyChoiceRequired") is True, first
+        assert (first.get("cartographyChoices") or {}).get("orientation"), first
 
         spec["crs"] = options[0]["crs"]
+        spec["cartography"] = {"orientation": "none", "frame": "none", "scaleBar": False}
+        spec["userConfirmation"] = {"confirmed": True, "reply": "测试：选投影1、无方向、无图框、无比例尺"}
         sp.write_text(json.dumps(spec), encoding="utf-8")
         subprocess.run([sys.executable, "-X", "utf8", str(ENGINE), str(rq), str(rs)], check=True, timeout=180)
         second = json.loads(rs.read_text(encoding="utf-8"))
