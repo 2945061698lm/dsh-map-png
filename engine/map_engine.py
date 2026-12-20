@@ -1534,25 +1534,118 @@ def action_render(req):
                 "scaleBar": _gs,
             }
 
+        # ---- v0.6.1 scale-bar style and size (shared by single-panel and group band)
+        # Size basis is the SINGLE map cell, never the whole page:
+        #   length target = 0.36 * cell width, snapped to 1/2/2.5/5 x 10^n;
+        #   font/bar thickness follow S=min(cell_w,cell_h) from decorScale.
+        # The unit sits separately AFTER the right end of the bar.
+        sb_style_in = spec.get("scaleBarStyle") or {}
+        if not isinstance(sb_style_in, dict):
+            raise ValueError("scaleBarStyle 必须是对象")
+        sb_label_pos = str(sb_style_in.get("labelPosition", "below")).lower()
+        if sb_label_pos not in ("above", "below"):
+            raise ValueError("scaleBarStyle.labelPosition 只支持 above / below")
+        _seg_raw = sb_style_in.get("segments", "auto")
+        if isinstance(_seg_raw, str) and _seg_raw.lower() == "auto":
+            sb_seg_pref = None
+        else:
+            try:
+                sb_seg_pref = int(_seg_raw)
+            except Exception:
+                raise ValueError("scaleBarStyle.segments 只支持 auto / 2 / 4")
+            if sb_seg_pref not in (2, 4):
+                raise ValueError("scaleBarStyle.segments 只支持 auto / 2 / 4")
+        _len_raw = sb_style_in.get("length", "auto")
+        sb_len_manual = None
+        if isinstance(_len_raw, (int, float)) and not isinstance(_len_raw, bool):
+            sb_len_manual = float(_len_raw)
+            if sb_len_manual <= 0:
+                raise ValueError("scaleBarStyle.length 必须为正数（地图单位）")
+        elif str(_len_raw).lower() != "auto":
+            raise ValueError("scaleBarStyle.length 支持 auto 或数值（地图单位）")
+        sb_unit_pref = str(sb_style_in.get("unit", "auto")).lower()
+        if sb_unit_pref not in ("auto", "km", "m"):
+            raise ValueError("scaleBarStyle.unit 只支持 auto / km / m")
+
+        _sb_font_mm = float(style["scaleBarPt"]) * 0.3528
+        _sb_label_h_mm = _sb_font_mm * 1.35
+        _sb_label_gap_mm = 0.45
+        _sb_unit_gap_mm = 0.6
+
+        def _sb_text_mm(text):
+            return max(0.32, 0.56 * len(str(text)) * _sb_font_mm)
+
+        def _sb_make_plan(ext_w_p):
+            target = ext_w_p * 0.36
+            if sb_len_manual is not None:
+                cands = [sb_len_manual]
+            else:
+                mag = 10.0 ** math.floor(math.log10(max(target, 1e-12)))
+                vals = sorted(v for v in (0.5 * mag, mag, 2.0 * mag, 2.5 * mag, 5.0 * mag, 10.0 * mag)
+                              if 0 < v <= ext_w_p * 0.52)
+                if not vals:
+                    vals = [target]
+                cands = sorted(vals, key=lambda v: abs(v - target))
+            fallback = None
+            for bl in cands:
+                if sb_unit_pref == "auto":
+                    unit = "km" if bl >= 1000 else "m"
+                else:
+                    unit = sb_unit_pref
+                denom = 1000.0 if unit == "km" else 1.0
+                end_txt = _fmt(bl / denom)
+                mid_txt = _fmt(bl / 2.0 / denom)
+                wmm = bl / ext_w_p * cell_w
+                w0 = max(0.32, 0.32 * _sb_font_mm)  # "0"
+                wm = _sb_text_mm(mid_txt)
+                we = _sb_text_mm(end_txt)
+                show_mid = bool((0.5 * wmm - wm / 2.0 - w0 >= 0.8)
+                                and (wmm - we - (0.5 * wmm + wm / 2.0) >= 0.8))
+                if sb_seg_pref is None:
+                    segs = 4 if wmm >= 14.0 else 2
+                else:
+                    segs = sb_seg_pref
+                plan = {
+                    "barLen": float(bl), "barWidthMm": float(wmm), "barFrac": wmm / cell_w,
+                    "unit": unit, "unitWidthMm": _sb_text_mm(unit), "unitGapMm": _sb_unit_gap_mm,
+                    "segments": segs, "showMid": show_mid, "startText": "0",
+                    "midText": mid_txt, "endText": end_txt,
+                    "labelPosition": sb_label_pos, "labelGapMm": _sb_label_gap_mm,
+                }
+                if sb_len_manual is not None:
+                    return plan
+                if fallback is None:
+                    fallback = plan
+                if show_mid:
+                    return plan
+            if fallback is None:
+                raise ValueError(f"无法为范围宽度 {ext_w_p} 选出合适比例尺长度")
+            return fallback
+
         for key, p in panels_by_pos.items():
             sb_req = bool(p.get("scaleBar", False))
             arrow_on = bool(p.get("northArrow", False)) and not graticule_enabled(p)
             sb_ok = bool(sb_req and scale_unit_ok)
             ext_w_p = final_extent[2] - final_extent[0]
-            bar_len = _nice_length(ext_w_p * 0.28) if sb_ok else None
-            if sb_ok and not (bar_len and bar_len > 0):
+            sb_plan = _sb_make_plan(ext_w_p) if sb_ok else None
+            if sb_ok and not (sb_plan and sb_plan["barLen"] > 0):
                 sb_ok = False
             if not (sb_ok or arrow_on):
                 continue
-            bar_frac = (bar_len / ext_w_p) if sb_ok else 0.0
-            bar_h = (scale_bar_h_mm / cell_h) if sb_ok else 0.0
-            label_drop = (0.012 + style["scaleBarPt"] * 0.3528 * 1.35 / cell_h) if sb_ok else 0.0
-            gap_arrow = ((style["scaleBarPt"] * 0.3528 * 1.3 + 1.8) / cell_h) if sb_ok else 0.0
             ah = arrow_h_mm / cell_h if arrow_on else 0.0
             aw = (arrow_h_mm * 0.36) / cell_w if arrow_on else 0.0
             ntext = (style["northArrowPt"] * 0.3528 * 1.3 / cell_h + 0.012) if arrow_on else 0.0
-            block_h = label_drop + bar_h + gap_arrow + ah + ntext
-            block_w = max(bar_frac if sb_ok else 0.0, 2 * aw if arrow_on else 0.0)
+            _label_zone = (_sb_label_gap_mm + _sb_label_h_mm) / cell_h if sb_ok else 0.0
+            _below_zone = _label_zone if (sb_ok and sb_label_pos == "below") else 0.0
+            _above_zone = _label_zone if (sb_ok and sb_label_pos == "above") else 0.0
+            _gap_arrow = ((style["scaleBarPt"] * 0.3528 * 1.3 + 1.8) / cell_h) if (sb_ok and arrow_on) else 0.0
+            _bar_h_frac_p = (scale_bar_h_mm / cell_h) if sb_ok else 0.0
+            _arrow_base_y = _below_zone + _bar_h_frac_p + _above_zone + _gap_arrow
+            block_h = _arrow_base_y + ((ah + ntext) if arrow_on else 0.0)
+            _bar_block_frac = 0.0
+            if sb_ok:
+                _bar_block_frac = sb_plan["barFrac"] + (sb_plan["unitWidthMm"] + sb_plan["unitGapMm"]) / cell_w
+            block_w = max(_bar_block_frac, (2 * aw) if arrow_on else 0.0)
             pad_x, pad_y = 0.045, 0.036
             top_pad = pad_y
             if p.get("tag"):
@@ -1588,19 +1681,29 @@ def action_render(req):
             if not cands:
                 cands = [(1.0, 0.0, 0, xleft, ymax, "left")]
             score_b, _, _, bx, by, bside = min(cands)
-            furniture_layout[key] = {
+            fp_record = {
                 "scaleBar": sb_ok,
                 "northArrow": bool(arrow_on),
-                "barLen": float(bar_len) if sb_ok else None,
+                "barLen": float(sb_plan["barLen"]) if sb_ok else None,
                 "corner": ("top" if (by + block_h / 2.0) >= 0.57 else "bottom") + "-" + bside,
                 "x0": bx,
-                "y0": by + label_drop if sb_ok else by,
+                "y0": by + _below_zone,
+                "arrowBaseY": (by + _arrow_base_y) if arrow_on else None,
                 "block": [round(bx, 4), round(by, 4), round(block_w, 4), round(block_h, 4)],
                 "occupancy": round(float(score_b), 4),
-                "barFrac": round(bar_frac, 4),
-                "labelDrop": label_drop,
+                "barFrac": round((sb_plan["barFrac"] if sb_ok else 0.0), 4),
                 "blockBottom": by,
             }
+            if sb_ok:
+                fp_record.update({
+                    "barWidthMm": sb_plan["barWidthMm"], "unit": sb_plan["unit"],
+                    "unitWidthMm": sb_plan["unitWidthMm"], "unitGapMm": sb_plan["unitGapMm"],
+                    "segments": sb_plan["segments"], "showMid": sb_plan["showMid"],
+                    "startText": sb_plan["startText"], "midText": sb_plan["midText"],
+                    "endText": sb_plan["endText"], "labelPosition": sb_plan["labelPosition"],
+                    "labelGapMm": sb_plan["labelGapMm"],
+                })
+            furniture_layout[key] = fp_record
 
         any_below_legend = any(v.get("placement") == "below" for v in legend_layout.values())
         legend_h = float(layout.get("panelLegendHeightMm", 12.5)) if any_below_legend else 0.0
@@ -1617,10 +1720,18 @@ def action_render(req):
         group_furniture_band_h = 0.0
         group_furniture_gap = 0.0
         group_furniture_top = None
+        group_scale_plan = None
         if group_scale_on:
-            _gf_label_h = float(style["scaleBarPt"]) * 0.3528 * 1.35
-            group_furniture_band_h = float(layout.get(
-                "groupFurnitureHeightMm", max(7.0, 0.4 + scale_bar_h_mm + 0.4 + _gf_label_h + 0.5)))
+            group_scale_plan = _sb_make_plan(final_extent[2] - final_extent[0])
+            _gf_default_band = max(7.0, 0.4 + scale_bar_h_mm + _sb_label_gap_mm + _sb_label_h_mm + 0.4)
+            if "groupFurnitureBandMm" in layout:
+                group_furniture_band_h = float(layout["groupFurnitureBandMm"])
+            elif "groupFurnitureHeightMm" in layout:
+                group_furniture_band_h = float(layout["groupFurnitureHeightMm"])
+            else:
+                group_furniture_band_h = _gf_default_band
+            if group_furniture_band_h <= 0:
+                raise ValueError("layout.groupFurnitureBandMm 必须为正数（毫米）")
             group_furniture_gap = float(layout.get("groupFurnitureGapMm", 2.0))
 
         title = spec.get("title") or ""
@@ -1956,31 +2067,39 @@ def action_render(req):
                 elif (not target_pc.axis_info) or (str(target_pc.axis_info[0].unit_name).lower() not in ("metre", "meter", "m")):
                     warnings.append(f"panel ({r},{c})：投影坐标单位不是米，未画自动比例尺（避免把英尺等单位误标成 km/m）")
                 elif fp and fp.get("scaleBar"):
-                    ext_w = final_extent[2] - final_extent[0]
-                    bar_len = fp["barLen"]
-                    if bar_len and bar_len > 0:
-                        frac = bar_len / ext_w
-                        x0, y0 = fp["x0"], fp["y0"]
-                        bar_h_frac = scale_bar_h_mm / cell_h
-                        scale_bar_drawn = True
-                        half = frac / 2.0
-                        deco.append(ax.add_patch(mpatches.Rectangle((x0, y0), half, bar_h_frac, transform=ax.transAxes,
-                                                                    facecolor="#111111", edgecolor="#111111", linewidth=0.5, zorder=40,
-                                                                    clip_on=True)))
-                        deco.append(ax.add_patch(mpatches.Rectangle((x0 + half, y0), half, bar_h_frac, transform=ax.transAxes,
-                                                                    facecolor="#FFFFFF", edgecolor="#111111", linewidth=0.5, zorder=40,
-                                                                    clip_on=True)))
-                        km = bar_len >= 1000
-                        unit = "km" if km else "m"
-                        denom = 1000.0 if km else 1.0
-                        _bar_w_local = frac * cell_w
-                        _tick_labels = [(0.0, "0", "left")]
-                        if _bar_w_local >= 24.0:
-                            _tick_labels.append((0.5, _fmt(bar_len / 2 / denom), "center"))
-                        _tick_labels.append((1.0, _fmt(bar_len / denom) + (" " + unit), "right"))
-                        for frac_x, lab, align in _tick_labels:
-                            deco.append(ax.text(x0 + frac * frac_x, y0 - 0.012, lab, transform=ax.transAxes, ha=align, va="top",
-                                                fontsize=style["scaleBarPt"], color=text_color, zorder=41))
+                    frac = fp["barFrac"]
+                    x0, y0 = fp["x0"], fp["y0"]
+                    bar_h_frac = scale_bar_h_mm / cell_h
+                    scale_bar_drawn = True
+                    _segs = int(fp["segments"])
+                    _sub = frac / _segs
+                    for _si in range(_segs):
+                        _face = "#111111" if _si % 2 == 0 else "#FFFFFF"
+                        deco.append(ax.add_patch(mpatches.Rectangle((x0 + _si * _sub, y0), _sub, bar_h_frac,
+                                                                    transform=ax.transAxes, facecolor=_face,
+                                                                    edgecolor="#111111", linewidth=0.5,
+                                                                    zorder=40, clip_on=True)))
+                    _labs = [(0.0, fp["startText"], "left")]
+                    if fp.get("showMid"):
+                        _labs.append((0.5, fp["midText"], "center"))
+                    _labs.append((1.0, fp["endText"], "right"))
+                    if fp["labelPosition"] == "below":
+                        _lab_y = y0 - fp["labelGapMm"] / cell_h
+                        _lab_va = "top"
+                    else:
+                        _lab_y = y0 + bar_h_frac + fp["labelGapMm"] / cell_h
+                        _lab_va = "bottom"
+                    for _fx, _lab, _align in _labs:
+                        deco.append(ax.text(x0 + frac * _fx, _lab_y, _lab, transform=ax.transAxes,
+                                            ha=_align, va=_lab_va, fontsize=style["scaleBarPt"],
+                                            color=text_color, zorder=41))
+                    # Unit is a separate token AFTER the right end of the bar,
+                    # never attached to the last numeric label.
+                    _unit_x = x0 + frac + fp["unitGapMm"] / cell_w
+                    _unit_y = y0 + bar_h_frac / 2.0
+                    deco.append(ax.text(_unit_x, _unit_y, fp["unit"], transform=ax.transAxes,
+                                        ha="left", va="center", fontsize=style["scaleBarPt"],
+                                        color=text_color, zorder=41))
             # ------------- north arrow -------------
             arrow_on = bool(p.get("northArrow", False)) and not graticule_enabled(p)
             if p.get("northArrow", False) and graticule_enabled(p):
@@ -1988,10 +2107,7 @@ def action_render(req):
             if arrow_on:
                 ah = arrow_h_mm / cell_h
                 aw = (arrow_h_mm * 0.36) / cell_w   # half-width in axes fraction
-                if scale_bar_drawn:
-                    base_y = fp["y0"] + (scale_bar_h_mm / cell_h) + (style["scaleBarPt"] * 0.3528 * 1.3 + 1.8) / cell_h
-                else:
-                    base_y = fp["y0"] if fp else 0.036
+                base_y = fp["arrowBaseY"] if (fp and fp.get("arrowBaseY") is not None) else 0.036
                 cx = (fp["x0"] if fp else 0.045) + aw
                 apex = (cx, base_y + ah)
                 notch = (cx, base_y + ah * 0.28)
@@ -2172,41 +2288,53 @@ def action_render(req):
 
         # --- save ---------------------------------------------------------
         # --- figure-level scale-bar band (v0.6 group furniture) ---------
-        if group_scale_on:
+        if group_scale_on and group_scale_plan:
+            gp = group_scale_plan
             gf_total_w = W_mm - 2 * margin_mm
             gf_ax = add_mm(margin_mm, group_furniture_top, gf_total_w, group_furniture_band_h)
             gf_ax.set_axis_off()
-            _gf_ext_w = final_extent[2] - final_extent[0]
-            _gf_bar_len = _nice_length(_gf_ext_w * 0.28)
-            if _gf_bar_len and _gf_bar_len > 0:
-                _gf_bar_w_mm = _gf_bar_len / _gf_ext_w * cell_w
-                _gf_frac = _gf_bar_w_mm / gf_total_w
-                _gf_x0 = (1.0 - _gf_frac) if group_furniture.get("scaleBar") == "bottom-right" else 0.0
-                _gf_bar_h_frac = scale_bar_h_mm / group_furniture_band_h
+            _gf_bar_w_mm = gp["barWidthMm"]
+            _gf_block_w = _gf_bar_w_mm + gp["unitGapMm"] + gp["unitWidthMm"]
+            _gf_x0 = ((gf_total_w - _gf_block_w) if group_furniture.get("scaleBar") == "bottom-right" else 0.0) / gf_total_w
+            _gf_frac = _gf_bar_w_mm / gf_total_w
+            _gf_bar_h_frac = scale_bar_h_mm / group_furniture_band_h
+            if gp["labelPosition"] == "below":
                 _gf_y0 = 1.0 - (0.4 + scale_bar_h_mm) / group_furniture_band_h
-                gf_ax.add_patch(mpatches.Rectangle((_gf_x0, _gf_y0), _gf_frac / 2.0, _gf_bar_h_frac,
-                                                    transform=gf_ax.transAxes, facecolor="#111111",
+                _gf_lab_y = _gf_y0 - gp["labelGapMm"] / group_furniture_band_h
+                _gf_lab_va = "top"
+            else:
+                _gf_content = scale_bar_h_mm + gp["labelGapMm"] + _sb_label_h_mm
+                _gf_top0 = max(0.35, (group_furniture_band_h - _gf_content) / 2.0)
+                _gf_y0 = 1.0 - (_gf_top0 + _sb_label_h_mm + gp["labelGapMm"] + scale_bar_h_mm) / group_furniture_band_h
+                _gf_lab_y = _gf_y0 + _gf_bar_h_frac + gp["labelGapMm"] / group_furniture_band_h
+                _gf_lab_va = "bottom"
+            _gf_segs = int(gp["segments"])
+            _gf_sub = _gf_frac / _gf_segs
+            for _gsi in range(_gf_segs):
+                _gf_face = "#111111" if _gsi % 2 == 0 else "#FFFFFF"
+                gf_ax.add_patch(mpatches.Rectangle((_gf_x0 + _gsi * _gf_sub, _gf_y0), _gf_sub, _gf_bar_h_frac,
+                                                    transform=gf_ax.transAxes, facecolor=_gf_face,
                                                     edgecolor="#111111", linewidth=0.5, zorder=40))
-                gf_ax.add_patch(mpatches.Rectangle((_gf_x0 + _gf_frac / 2.0, _gf_y0), _gf_frac / 2.0, _gf_bar_h_frac,
-                                                    transform=gf_ax.transAxes, facecolor="#FFFFFF",
-                                                    edgecolor="#111111", linewidth=0.5, zorder=40))
-                _gf_km = _gf_bar_len >= 1000
-                _gf_unit = "km" if _gf_km else "m"
-                _gf_denom = 1000.0 if _gf_km else 1.0
-                _gf_lab_y = 1.0 - (0.4 + scale_bar_h_mm + 0.4) / group_furniture_band_h
-                _gf_labs = ("0", _fmt(_gf_bar_len / 2.0 / _gf_denom),
-                            _fmt(_gf_bar_len / _gf_denom) + " " + _gf_unit)
-                _gf_ticks = [(0.0, _gf_labs[0], "left")]
-                if _gf_bar_w_mm >= 24.0:
-                    _gf_ticks.append((0.5, _gf_labs[1], "center"))
-                _gf_ticks.append((1.0, _gf_labs[2], "right"))
-                for _gf_frac_x, _gf_lab, _gf_ha in _gf_ticks:
-                    gf_ax.text(_gf_x0 + _gf_frac * _gf_frac_x, _gf_lab_y, _gf_lab, transform=gf_ax.transAxes,
-                               ha=_gf_ha, va="top", fontsize=style["scaleBarPt"], color=text_color, zorder=41)
-                group_furniture["barLen"] = float(_gf_bar_len)
-                group_furniture["barWidthMm"] = round(_gf_bar_w_mm, 2)
-                group_furniture["bandTopMm"] = round(group_furniture_top, 2)
-                group_furniture["bandHeightMm"] = round(group_furniture_band_h, 2)
+            _gf_labs = [(0.0, gp["startText"], "left")]
+            if gp.get("showMid"):
+                _gf_labs.append((0.5, gp["midText"], "center"))
+            _gf_labs.append((1.0, gp["endText"], "right"))
+            for _gf_frac_x, _gf_lab, _gf_ha in _gf_labs:
+                gf_ax.text(_gf_x0 + _gf_frac * _gf_frac_x, _gf_lab_y, _gf_lab, transform=gf_ax.transAxes,
+                           ha=_gf_ha, va=_gf_lab_va, fontsize=style["scaleBarPt"], color=text_color, zorder=41)
+            # Unit is a separate token after the bar's right end (not with the numbers).
+            gf_ax.text(_gf_x0 + _gf_frac + gp["unitGapMm"] / gf_total_w,
+                       _gf_y0 + _gf_bar_h_frac / 2.0, gp["unit"], transform=gf_ax.transAxes,
+                       ha="left", va="center", fontsize=style["scaleBarPt"], color=text_color, zorder=41)
+            group_furniture.update({
+                "barLen": float(gp["barLen"]), "barWidthMm": round(_gf_bar_w_mm, 2),
+                "bandTopMm": round(group_furniture_top, 2),
+                "bandHeightMm": round(group_furniture_band_h, 2),
+                "labelPosition": gp["labelPosition"], "segments": gp["segments"],
+                "showMid": bool(gp.get("showMid")), "unit": gp["unit"],
+                "unitWidthMm": round(gp["unitWidthMm"], 2),
+                "labels": [gp["startText"]] + ([gp["midText"]] if gp.get("showMid") else []) + [gp["endText"]],
+            })
 
         # --- shared legends (v0.6) --------------------------------------
         def _shared_row_index(sl):
@@ -2416,7 +2544,21 @@ def action_render(req):
                     "block": v.get("block"),
                     "scaleBar": bool(v.get("scaleBar")),
                     "northArrow": bool(v.get("northArrow")),
+                    "barLen": v.get("barLen"),
+                    "barWidthMm": v.get("barWidthMm"),
+                    "unit": v.get("unit"),
+                    "labels": ([v.get("startText"), v.get("midText"), v.get("endText")]
+                               if v.get("scaleBar") and v.get("showMid") else
+                               [v.get("startText"), v.get("endText")] if v.get("scaleBar") else None),
+                    "labelPosition": v.get("labelPosition"),
+                    "segments": v.get("segments"),
                 } for (r, c), v in furniture_layout.items()
+            },
+            "scaleBarStyleUsed": {
+                "labelPosition": sb_label_pos,
+                "segments": sb_seg_pref if sb_seg_pref is not None else "auto",
+                "length": sb_len_manual if sb_len_manual is not None else "auto",
+                "unit": sb_unit_pref,
             },
             "sharedLegendUsed": shared_legend_on,
             "sharedLegendsUsed": len(shared_legends),

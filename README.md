@@ -5,7 +5,7 @@ DeepSeek Harness 的本地纯 Python 地图出图插件。给一份矢量/栅格
 - 纯本机处理，不联网、不上传数据；不需要 QGIS / ArcGIS。
 - 按地图框短边与 `decorScale` 统一缩放图例/比例尺/指北针；经纬网、矢量标注避让、紧数据范围 + 1 mm 安全冗余、双线图廓。
 - 输出 PNG 300 dpi；`exportFormats:["pdf","svg"]` 时额外导出矢量文件。
-- 当前版本 **0.6.0**，许可证 **MIT**。
+- 当前版本 **0.6.1**，许可证 **MIT**。
 
 ![合成行政区示例](examples/demo-admin-150dpi.png)
 
@@ -53,7 +53,7 @@ setx PNGMAP_PYTHON "C:\Path\to\python.exe"
 
 ### 2. 安装到 DeepSeek Harness
 
-把整个 `dsh-map-png-0.6.0` 文件夹解压到固定位置（不要只复制 `index.js`）。它的 `package.json` 已声明 `dsh.bundle.patch`；在 DSH 的插件管理里用本地 bundle 安装/选择这个目录，并确认它已启用：
+把整个 `dsh-map-png-0.6.1` 文件夹解压到固定位置（不要只复制 `index.js`）。它的 `package.json` 已声明 `dsh.bundle.patch`；在 DSH 的插件管理里用本地 bundle 安装/选择这个目录，并确认它已启用：
 
 - `gis_map_inspect`
 - `gis_map_render`
@@ -64,6 +64,14 @@ setx PNGMAP_PYTHON "C:\Path\to\python.exe"
 安装后在对话里直接说，例如：
 
 > 用地图出图插件，把这份数据出一张带经纬网的 300 dpi 地图。
+
+## 0.6.1：比例尺规范化
+
+- 新增顶层 `scaleBarStyle`：`labelPosition: "below" | "above"`（默认 below）、`segments: "auto" | 2 | 4`、`length: "auto" | 数值（地图单位）`、`unit: "auto" | "km" | "m"`。
+- **单位不再并进最后数字**：`km` / `m` 单独放在条形右端之后；数字只写 `0 / 100 / 200`，可整体放条形上方或下方，全图统一。
+- **位置按整版，大小按单幅**：多图的整版锚点决定比例尺放在整组下方左下/右下；条形长度以单幅地图格宽 `cell_w` 的 36% 为目标，从 `1 / 2 / 2.5 / 5 × 10ⁿ` 选圆整值（例如 4×3 小图选 200 km ≈ 16.6 mm）；字体、条高、指北针仍按单格短边 `S=min(cell_w,cell_h)` 与 `decorScale` 算，不按整页宽度放大。
+- `segments:"auto"` 在足够宽时画四段交替黑白条，并标 `0 / 中点 / 端点`；若标签放不下会再选更合适的圆整长度，而不是硬把文字挤在一起。
+- 修复 `layout.groupFurnitureBandMm` 不生效：现在优先读取 `groupFurnitureBandMm`（兼容旧的 `groupFurnitureHeightMm`）。结果 `groupFurniture` 增加 `labels / unit / segments / labelPosition / unitWidthMm`，并返回 `scaleBarStyleUsed`。
 
 ## 0.6 新增
 
@@ -95,6 +103,6 @@ setx PNGMAP_PYTHON "C:\Path\to\python.exe"
 ## 开发与测试
 
 - 引擎：`engine/map_engine.py`；技能规范：`skill/SKILL.md`。
-- 回归测试：`tests/test_geographic_aspect.py`（地理纵横比 + 投影/形式门禁）、`tests/test_v06_features.py`（确认回执、可见间距、整版附件、共享图例、连续色带、PDF/SVG）。
-- 示例：`examples/demo-admin.json` 与同目录合成数据 `demo-admin.geojson`；`tests/` 用临时生成的合成格子数据测试全部功能。
+- 回归测试：`tests/test_geographic_aspect.py`（地理纵横比 + 投影/形式门禁）、`tests/test_v06_features.py`（确认回执、可见间距、整版附件、比例尺单位/上下列表/单格基准、共享图例、连续色带、PDF/SVG）。
+- 示例：`examples/demo-admin.json` 与同目录合成数据 `demo-admin.geojson`；`tests/` 用临时合成的格子数据测试全部功能。
 - 公开开源仓库：https://github.com/2945061698lm/dsh-map-png （MIT）。

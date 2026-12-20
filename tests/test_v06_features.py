@@ -55,7 +55,7 @@ def main() -> None:
         form = {"orientation": "north-arrow", "frame": "none", "scaleBar": True}
         spec = {
             **base,
-            "layout": {"gapXMm": 3.5, "gapYMm": 4.5},
+            "layout": {"gapXMm": 3.5, "gapYMm": 4.5, "groupFurnitureBandMm": 9.25},
             "cartography": form,
             "userConfirmation": {"confirmed": True, "reply": "测试：指北针式、无图框、要比例尺"},
             "sharedLegend": {
@@ -87,9 +87,41 @@ def main() -> None:
         assert r1.get("groupFurnitureUsed") is True
         assert r1["groupFurniture"]["scaleBar"] == "bottom-right"
         assert r1["layout"]["groupFurnitureBandMm"] > 0
+        assert r1["layout"]["groupFurnitureBandMm"] == 9.25
         assert sum(1 for v in r1["furniturePlacement"].values() if v["northArrow"]) == 1
         assert not any(v["scaleBar"] for v in r1["furniturePlacement"].values())
+        gf = r1["groupFurniture"]
+        assert gf["barWidthMm"] > 0 and gf["showMid"] is True and gf["segments"] in (2, 4)
+        assert gf["unit"] == "km" and all("km" not in t for t in gf["labels"])
+        assert abs(gf["barLen"] / (r1["layout"]["extent"][2] - r1["layout"]["extent"][0]) - 0.36) <= 0.08
+        assert abs(gf["barWidthMm"] - gf["barLen"] /
+                   (r1["layout"]["extent"][2] - r1["layout"]["extent"][0]) *
+                   r1["layout"]["cellWidthMm"]) < 0.02
         print("visible gap + group furniture + shared legend + PDF/SVG export PASS")
+
+        # 1b) numbers above the bar, unit still separate after the bar
+        spec_above = json.loads(json.dumps(spec))
+        spec_above["scaleBarStyle"] = {"labelPosition": "above"}
+        r1a, _ = _run(spec_above, td, "above")
+        assert r1a["ok"], r1a.get("error")
+        assert r1a["groupFurniture"]["labelPosition"] == "above"
+        assert r1a["scaleBarStyleUsed"]["labelPosition"] == "above"
+        assert "km" not in " ".join(r1a["groupFurniture"]["labels"])
+        print("scale-bar labels above + unit after bar PASS")
+
+        # 1c) single-panel path still draws a styled, unit-separated scale bar
+        single_spec = {
+            **base,
+            "cartography": {"orientation": "north-arrow", "frame": "none", "scaleBar": True},
+            "userConfirmation": {"confirmed": True, "reply": "测试：单幅，指北针，比例尺"},
+            "panels": [{"row": 0, "col": 0, "layers": [layer]}],
+        }
+        r1s, _ = _run(single_spec, td, "single_scale")
+        assert r1s["ok"], r1s.get("error")
+        fp0 = r1s["furniturePlacement"]["0,0"]
+        assert fp0["scaleBar"] and fp0["unit"] == "km" and fp0["labels"]
+        assert all("km" not in str(t) for t in fp0["labels"])
+        print("single-panel styled scale bar PASS")
 
         # 2) vector continuous fill + right-side row colorbar / bottom colorbar
         gdf_cont = gdf.copy()

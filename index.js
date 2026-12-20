@@ -139,7 +139,7 @@ const inspectTool = {
 const renderTool = {
   name: 'gis_map_render',
   description:
-    "v0.6：制图方案卡 + userConfirmation 确认回执（未确认不出图）、gap 为可见空白、多图整版一次性比例尺/指北针（groupFurniture）、sharedLegends 下方/右侧按行色带、矢量 continuous 连续填色、PDF/SVG 导出。按“制图单”（figure spec JSON）用纯 Python 出 PNG。自动读取有效数据范围（投影后收紧图框，避免矩形影子空白），并按地图框短边与 decorScale 统一缩放图例/比例尺/指北针。v0.5：地理坐标不能直接悄悄出图——gis_map_inspect / gis_map_render 返回 projectionChoiceRequired 与 projectionSuggestions（编号、crs、name、why），使用者选定后把 crs 写入 spec.crs 才在内存中重投影并生成可靠比例尺。v0.4：edgePadMm 安全冗余、双线图廓、labels only/exclude/overrides 与引线。v0.3：框内自动图例、框外经纬网标注/竖排纬度、有经纬网省略指北针。v0.2：CRS 往返误差/距离自检；labels 碰撞避让。先执行 gis_map_inspect；制图单规范见 dsh-map-png 技能。",
+    "v0.6.1：新增 scaleBarStyle（数字上/下、km 单独在条形右端、按单格宽选圆整长度、四段黑白条、labelPosition）；修复 groupFurnitureBandMm。v0.6：制图方案卡 + userConfirmation 确认回执（未确认不出图）、gap 为可见空白、多图整版一次性比例尺/指北针（groupFurniture）、sharedLegends 下方/右侧按行色带、矢量 continuous 连续填色、PDF/SVG 导出。按“制图单”（figure spec JSON）用纯 Python 出 PNG。自动读取有效数据范围（投影后收紧图框，避免矩形影子空白），并按地图框短边与 decorScale 统一缩放图例/比例尺/指北针。v0.5：地理坐标不能直接悄悄出图——gis_map_inspect / gis_map_render 返回 projectionChoiceRequired 与 projectionSuggestions（编号、crs、name、why），使用者选定后把 crs 写入 spec.crs 才在内存中重投影并生成可靠比例尺。v0.4：edgePadMm 安全冗余、双线图廓、labels only/exclude/overrides 与引线。v0.3：框内自动图例、框外经纬网标注/竖排纬度、有经纬网省略指北针。v0.2：CRS 往返误差/距离自检；labels 碰撞避让。先执行 gis_map_inspect；制图单规范见 dsh-map-png 技能。",
   parameters: {
     type: 'object',
     properties: {

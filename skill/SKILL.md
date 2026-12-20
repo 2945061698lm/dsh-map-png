@@ -24,6 +24,7 @@
 - 选定后引擎在内存重投影（不改源文件），结果 `cartographyUsed` 回显实际形式。`allowGeographic:true` 仅在使用者明确只要经纬度示意图、不要比例尺时可用。
 - **不要自动预览审核**：方案卡确认后直接出最终图；只有用户主动要求“先给我看预览”才另渲低 dpi。结果里的 warnings、crsInfo、labelStats 由助手自己检查并在交付时如实报告异常。
 - **整版附件 `groupFurniture`（多 panel 自动启用）**：多图时，任何 panel 上的 `northArrow` / `scaleBar` 标记自动提升为整版只出一次；`groupFurniture` 可显式设 `{"northArrow":"top-left"|"top-right"|"auto"|false, "scaleBar":"bottom-right"|"bottom-left"|"auto"|false}`。指北针只画在整版左上/右上的角格一次；比例尺移出所有 panel，放在整组下方独立的附件带（`layout.groupFurnitureBandMm`，在 shared legend 上方），默认右下、可左下。结果 `groupFurnitureUsed`、`groupFurniture`（barLen/bandTopMm 等）可查。单一比例尺只适用于各 panel 同范围/同比例；本版不提供各 panel 不同比例尺的混合摆放。
+- **比例尺规范（0.6.1）**：顶层 `scaleBarStyle` 支持 `{"labelPosition":"below"|"above","segments":"auto"|2|4,"length":"auto"|数值(地图单位),"unit":"auto"|"km"|"m"}`。数字只写 0/中点/端点，**单位 km/m 是单独的文字，放条形右端之后**，不并进末值也不和数字同列；数字可整体在上或在下。长度以单幅格宽 `cell_w` 的 36% 为目标，从 `1/2/2.5/5×10^n` 取圆整值；字号/条高/指北针仍按 `S=min(cell_w,cell_h)×decorScale`；**整版只决定位置，不用整页宽决定大小**。`segments:"auto"` 够宽时四等分并标 0/中点/端点；标签放不下先换圆整长度。`layout.groupFurnitureBandMm` 可设整版比例尺带高度（兼容 `groupFurnitureHeightMm`）。结果 `groupFurniture.labels/unit/labelPosition/segments` 与 `scaleBarStyleUsed` 可核对。
 - **共享图例**：旧的 `sharedLegend` 仍然有效（下方整组共用一套 classes/colorbar）。多变量 m×n 连排用新 `sharedLegends` 数组：
   - `scope`: `"all"`（默认）或 `"row:0"`、`"row:1"`（或 `scope:"row", index:0`）——按来源 panel 的行选色带；
   - `placement`: `"bottom"`（默认，整组下方横向）或 `"right"`（整组最右侧的纵向色带栏，预留 `layout.sharedRightLegendWidthMm`，默认 18 mm；按行居中，长度 `lengthMm`、宽 `barWidthMm`，默认长度约 row 高 55%）；
@@ -101,6 +102,7 @@
 | `cartography` | 必填制图形式：`{"orientation":"graticule"|"north-arrow"|"none","frame":"double"|"single"|"none","scaleBar":true|false}`。顶层用同一个形式；`panels[i].cartography` 可覆盖。缺失时 render 返回 `cartography_choice_required` + `cartographyChoices` |
 | `userConfirmation` | 必填确认回执：`{"confirmed":true,"reply":"用户明确回复的原话或勾选结果"}`；只有把方案卡展示给用户并等到回复后才能填写。缺失/空 reply 时 render 返回 `user_confirmation_required`，不出图 |
 | `groupFurniture` | 多 panel 整版附件：`{"northArrow":"top-left"|"top-right"|"auto"|false,"scaleBar":"bottom-right"|"bottom-left"|"auto"|false}`；默认自动把 panel 级标记提升为整版一次。比例尺在整组下方附件带（`layout.groupFurnitureBandMm`），不再占末格左上角 |
+| `scaleBarStyle` | 全局比例尺样式：`labelPosition:"below"|"above"`、`segments:"auto"|2|4`、`length:"auto"|数值（地图单位）`、`unit:"auto"|"km"|"m"`。长度按单格宽 36% 选圆整值；单位单独放条右端后 |
 | `sharedLegend` | 可选，整组共用一套图例（同 panel legend 格式；colorbar 可加 `sourcePanel:"0,0"`）。启用后忽略各 panel 的 legend，在整组下方留共享图例带 |
 | `sharedLegends` | 可选数组（多色带/按行）：每项 `type:"colorbar"|"classes"`、`scope:"all"|"row:0"`、`placement:"bottom"|"right"`，色带可用 `label`/`ticks`/`tickLabels`/`sourcePanel`/`lengthMm`/`barWidthMm`；下方多条依次堆叠，右侧沿行居中 |
 | `exportFormats` | 可选，`["pdf","svg"]`：在 PNG 外再导出矢量 PDF/SVG，路径见 `exportFiles` |
@@ -269,4 +271,4 @@
 
 ## 引擎返回
 
-`gis_map_render` 返回 JSON：`ok`、`png`、`widthPx`、`heightPx`、`widthMm`、`heightMm`、`dpi`、`layout`（含 `gapActualVisibleMm`、`gapStructuralMm`、`sharedLegendHeightMm`、`sharedRightLegendWidthMm`、`groupFurnitureBandMm` 等）、`cartographyUsed`、`userConfirmation`、`groupFurnitureUsed`、`groupFurniture`、`furniturePlacement`（单幅自动选位 corner/occupancy/block）、`legendLayout`、`sharedLegendUsed`、`sharedLegendsUsed`、`exportFiles`、`crs`、`crsName`、`crsInfo`、`labelStats`、`panels`、`palettesUsed`、`warnings`、`elapsedSec`。失败时返回 `ok:false`、`errorCode`、`projectionSuggestions` / `cartographyChoices` / `userFacingChoiceCard` 等；不要编造成功。
+`gis_map_render` 返回 JSON：`ok`、`png`、`widthPx`、`heightPx`、`widthMm`、`heightMm`、`dpi`、`layout`（含 `gapActualVisibleMm`、`gapStructuralMm`、`sharedLegendHeightMm`、`sharedRightLegendWidthMm`、`groupFurnitureBandMm` 等）、`cartographyUsed`、`userConfirmation`、`groupFurnitureUsed`、`groupFurniture`（0.6.1 增 labels/unit/labelPosition/unitWidthMm）、`scaleBarStyleUsed`、`furniturePlacement`（单幅自动选位 corner/occupancy/block）、`legendLayout`、`sharedLegendUsed`、`sharedLegendsUsed`、`exportFiles`、`crs`、`crsName`、`crsInfo`、`labelStats`、`panels`、`palettesUsed`、`warnings`、`elapsedSec`。失败时返回 `ok:false`、`errorCode`、`projectionSuggestions` / `cartographyChoices` / `userFacingChoiceCard` 等；不要编造成功。

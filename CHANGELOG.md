@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.1 — 2026-12-20
+
+- Normalized scale bars: the unit `km` / `m` is a separate token after the right end of the bar, never attached to the final number. Numeric labels can be placed above or below via top-level `scaleBarStyle.labelPosition`.
+- New top-level `scaleBarStyle`: `labelPosition: "below"|"above"`, `segments: "auto"|2|4`, `length: "auto"|number (map units)`, `unit: "auto"|"km"|"m"`.
+- Bar length targets 36% of the single-panel cell width and snaps to 1/2/2.5/5 × 10^n. Font, bar thickness and north-arrow size still follow S = min(cell_w, cell_h) × decorScale: position is group-level, size is single-panel-level.
+- Auto segments: four alternating black/white blocks when wide enough; labels at 0 / midpoint / endpoint when they fit, choosing a better round length instead of squeezing labels.
+- Fixed `layout.groupFurnitureBandMm` being ignored (it read `groupFurnitureHeightMm`). Both names accepted.
+- Result adds `scaleBarStyleUsed` and `groupFurniture.labels/unit/labelPosition/segments/unitWidthMm`; single-panel `furniturePlacement` adds bar details.
+- Tests cover the new labels/unit placement, labelPosition above, single-panel path and groupFurnitureBandMm.
+
 ## 0.6.0 — 2026-12-20
 
 - **Cartography choice card + confirmation receipt**: `gis_map_inspect` returns `cartographyChoices` and a ready-to-paste `userFacingChoiceCard`; `gis_map_render` requires `spec.cartography` and `spec.userConfirmation` (`confirmed:true`, non-empty `reply`). Missing receipt returns `user_confirmation_required` instead of rendering.
