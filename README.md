@@ -32,7 +32,7 @@ setx PNGMAP_PYTHON "C:\Path\to\python.exe"
 
 ### 2. 安装到 DeepSeek Harness
 
-把整个 `dsh-map-png-0.4.0` 文件夹解压到固定位置（不要只复制 `index.js`）。它的 `package.json` 已声明 `dsh.bundle.patch`；在 DSH 的插件管理里用本地 bundle 安装/选择这个目录，并确认它已启用：
+把整个 `dsh-map-png-0.5.0` 文件夹解压到固定位置（不要只复制 `index.js`）。它的 `package.json` 已声明 `dsh.bundle.patch`；在 DSH 的插件管理里用本地 bundle 安装/选择这个目录，并确认它已启用：
 
 - `gis_map_inspect`
 - `gis_map_render`
@@ -74,7 +74,7 @@ python -X utf8 engine/map_engine.py request.json result.json
 完整规则见 `skill/SKILL.md`（安装后以 `dsh-map-png` 技能出现）。要点：
 
 - **范围**：先取栅格有效像元或矢量真实几何的紧边界，再四周固定留 `edgePadMm`（默认 1 mm）的纸面安全冗余；图框线不会压到数据。投影后不再留投影前矩形的影子空白。
-- **投影**：默认保持数据原 CRS；`gis_map_inspect` 对地理坐标给出 `projectionSuggestions`（UTM / CGCS2000 3°带 / Albers），经确认后写进 `spec.crs` 才重投影。结果 `crsInfo` 有往返误差与距离核对。
+- **投影**：地理坐标不再默默按原 CRS 出图——`gis_map_inspect` / `gis_map_render` 返回带编号的 `projectionSuggestions`，使用者选定后把 `crs` 写进 `spec.crs` 才会在内存中重投影。结果 `crsInfo` 有往返误差与距离核对。
 - **排版**：给定页宽、数据高宽比、经纬网刻度带后自动算每格地图框和页高；支持单幅和 m×n 规则网格。
 - **图面附件比例**：`decorScale` 统一缩放；图例、比例尺、指北针字号/尺寸由地图框短边 S 的比例自动算。
 - **图例**：有图框且空白够时，`legend.placement:"auto"` 自动放进框内空白角；否则退回框外下方。框内图例使用半透明白底。
