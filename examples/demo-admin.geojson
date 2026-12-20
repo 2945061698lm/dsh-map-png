@@ -1,0 +1,13 @@
+{
+"type": "FeatureCollection",
+"name": "demo-admin",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "name": "甲区", "landuse": "耕地" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 121.0, 40.8 ], [ 121.0, 41.6 ], [ 120.0, 41.6 ], [ 120.0, 40.8 ], [ 121.0, 40.8 ] ] ] } },
+{ "type": "Feature", "properties": { "name": "乙区", "landuse": "耕地" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 122.0, 40.8 ], [ 122.0, 41.6 ], [ 121.0, 41.6 ], [ 121.0, 40.8 ], [ 122.0, 40.8 ] ] ] } },
+{ "type": "Feature", "properties": { "name": "丙区", "landuse": "林地" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 123.0, 40.8 ], [ 123.0, 41.6 ], [ 122.0, 41.6 ], [ 122.0, 40.8 ], [ 123.0, 40.8 ] ] ] } },
+{ "type": "Feature", "properties": { "name": "丁区", "landuse": "草地" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 121.0, 40.0 ], [ 121.0, 40.8 ], [ 120.0, 40.8 ], [ 120.0, 40.0 ], [ 121.0, 40.0 ] ] ] } },
+{ "type": "Feature", "properties": { "name": "戊区", "landuse": "水体" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 122.0, 40.0 ], [ 122.0, 40.8 ], [ 121.0, 40.8 ], [ 121.0, 40.0 ], [ 122.0, 40.0 ] ] ] } },
+{ "type": "Feature", "properties": { "name": "己区", "landuse": "建设用地" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 123.0, 40.0 ], [ 123.0, 40.8 ], [ 122.0, 40.8 ], [ 122.0, 40.0 ], [ 123.0, 40.0 ] ] ] } }
+]
+}

@@ -1,0 +1,949 @@
+{
+  "schema": "map-palette-reference/1.0",
+  "name": "规范与经典参考色卡",
+  "version": "1.0.0",
+  "date": "2026-12-20",
+  "statusNote": "参考色卡的权威性和强制程度各不相同，每个条目都标了 provenance/status，使用前先读。",
+  "references": [
+    {
+      "id": "ref-whu-clcd-9",
+      "name": "武汉大学 CLCD 土地覆盖 9 类",
+      "kind": "qualitative",
+      "status": "dataset-associated legend (not a formal cartographic standard)",
+      "provenance": "CLCD (30 m annual land cover dataset, Wuhan University; Yang & Huang, ESSD 13, 3907–3925, 2021). The RGB table for codes 1–9 is reproduced in PIE-Engine / Huawei Cloud dataset distribution notes; it was not found as a numbered table inside the ESSD paper.",
+      "sourceCards": [],
+      "sources": [
+        "https://essd.copernicus.org/articles/13/3907/2021/",
+        "https://bbs.huaweicloud.com/blogs/412343"
+      ],
+      "use": "使用 CLCD 原始 9 类代码时按此配色；不要与中科院 CNLUCC 或国土空间规划用地分类混用。",
+      "classes": [
+        {
+          "code": 1,
+          "nameZh": "农田",
+          "nameEn": "Cropland",
+          "rgb": [
+            250,
+            227,
+            156
+          ],
+          "hex": "#FAE39C"
+        },
+        {
+          "code": 2,
+          "nameZh": "森林",
+          "nameEn": "Forest",
+          "rgb": [
+            68,
+            111,
+            51
+          ],
+          "hex": "#446F33"
+        },
+        {
+          "code": 3,
+          "nameZh": "灌木",
+          "nameEn": "Shrub",
+          "rgb": [
+            51,
+            160,
+            44
+          ],
+          "hex": "#33A02C"
+        },
+        {
+          "code": 4,
+          "nameZh": "草地",
+          "nameEn": "Grassland",
+          "rgb": [
+            171,
+            211,
+            123
+          ],
+          "hex": "#ABD37B"
+        },
+        {
+          "code": 5,
+          "nameZh": "水体",
+          "nameEn": "Water",
+          "rgb": [
+            30,
+            105,
+            180
+          ],
+          "hex": "#1E69B4"
+        },
+        {
+          "code": 6,
+          "nameZh": "冰雪",
+          "nameEn": "Snow/Ice",
+          "rgb": [
+            166,
+            206,
+            227
+          ],
+          "hex": "#A6CEE3"
+        },
+        {
+          "code": 7,
+          "nameZh": "荒地",
+          "nameEn": "Barren",
+          "rgb": [
+            207,
+            189,
+            163
+          ],
+          "hex": "#CFBDA3"
+        },
+        {
+          "code": 8,
+          "nameZh": "不透水",
+          "nameEn": "Impervious",
+          "rgb": [
+            226,
+            66,
+            144
+          ],
+          "hex": "#E24290"
+        },
+        {
+          "code": 9,
+          "nameZh": "湿地",
+          "nameEn": "Wetland",
+          "rgb": [
+            40,
+            155,
+            232
+          ],
+          "hex": "#289BE8"
+        }
+      ]
+    },
+    {
+      "id": "ref-mnr-landsea-2021",
+      "name": "自然资源部 · 用地用海分类配色指引表（市级国土空间总体规划制图规范（试行）附录B）",
+      "shortName": "国土空间规划 · 用地用海分类",
+      "kind": "qualitative",
+      "status": "national guidance (指引) in 自然资办发〔2021〕31号; follow the current local requirements for a specific project",
+      "provenance": "自然资源部办公厅《市级国土空间总体规划制图规范（试行）》附录B，2021-03-29。RGB 值从官方 PDF 文本逐项提取并规范化（全角/半角标点不改变数值）。",
+      "sources": [
+        "https://www.gov.cn/zhengce/zhengceku/2021-04/07/content_5598163.htm",
+        "https://www.gov.cn/zhengce/zhengceku/2021-04/07/5598163/files/bd34c2bcbb6f467d8af880abc33f4c07.pdf"
+      ],
+      "use": "正式国土空间规划现状图、土地使用规划图的分类配色指引；引用时请连规范名称和附录一起写。",
+      "entries": [
+        {
+          "name": "耕地",
+          "rgb": [
+            245,
+            248,
+            220
+          ],
+          "hex": "#F5F8DC"
+        },
+        {
+          "name": "园地",
+          "rgb": [
+            191,
+            233,
+            170
+          ],
+          "hex": "#BFE9AA"
+        },
+        {
+          "name": "林地",
+          "rgb": [
+            104,
+            177,
+            103
+          ],
+          "hex": "#68B167"
+        },
+        {
+          "name": "草地",
+          "rgb": [
+            205,
+            245,
+            122
+          ],
+          "hex": "#CDF57A"
+        },
+        {
+          "name": "湿地",
+          "rgb": [
+            101,
+            205,
+            170
+          ],
+          "hex": "#65CDAA"
+        },
+        {
+          "name": "农业设施建设用地",
+          "rgb": [
+            216,
+            215,
+            159
+          ],
+          "hex": "#D8D79F"
+        },
+        {
+          "name": "城镇住宅用地/城镇居住用地",
+          "rgb": [
+            255,
+            255,
+            45
+          ],
+          "hex": "#FFFF2D"
+        },
+        {
+          "name": "农村宅基地/农村居住用地",
+          "rgb": [
+            255,
+            211,
+            128
+          ],
+          "hex": "#FFD380"
+        },
+        {
+          "name": "机关团体用地",
+          "rgb": [
+            255,
+            0,
+            255
+          ],
+          "hex": "#FF00FF"
+        },
+        {
+          "name": "文化用地",
+          "rgb": [
+            255,
+            127,
+            0
+          ],
+          "hex": "#FF7F00"
+        },
+        {
+          "name": "教育用地",
+          "rgb": [
+            255,
+            133,
+            201
+          ],
+          "hex": "#FF85C9"
+        },
+        {
+          "name": "科研用地",
+          "rgb": [
+            230,
+            0,
+            92
+          ],
+          "hex": "#E6005C"
+        },
+        {
+          "name": "体育用地",
+          "rgb": [
+            0,
+            165,
+            124
+          ],
+          "hex": "#00A57C"
+        },
+        {
+          "name": "医疗卫生用地",
+          "rgb": [
+            255,
+            127,
+            126
+          ],
+          "hex": "#FF7F7E"
+        },
+        {
+          "name": "社会福利用地",
+          "rgb": [
+            255,
+            159,
+            127
+          ],
+          "hex": "#FF9F7F"
+        },
+        {
+          "name": "商业服务业用地",
+          "rgb": [
+            255,
+            0,
+            0
+          ],
+          "hex": "#FF0000"
+        },
+        {
+          "name": "工业用地",
+          "rgb": [
+            187,
+            150,
+            116
+          ],
+          "hex": "#BB9674"
+        },
+        {
+          "name": "采矿用地",
+          "rgb": [
+            158,
+            108,
+            84
+          ],
+          "hex": "#9E6C54"
+        },
+        {
+          "name": "盐田用地",
+          "rgb": [
+            0,
+            0,
+            255
+          ],
+          "hex": "#0000FF"
+        },
+        {
+          "name": "仓储用地",
+          "rgb": [
+            135,
+            97,
+            211
+          ],
+          "hex": "#8761D3"
+        },
+        {
+          "name": "储备库用地",
+          "rgb": [
+            153,
+            153,
+            255
+          ],
+          "hex": "#9999FF"
+        },
+        {
+          "name": "交通运输用地",
+          "rgb": [
+            183,
+            183,
+            183
+          ],
+          "hex": "#B7B7B7"
+        },
+        {
+          "name": "公路用地",
+          "rgb": [
+            173,
+            173,
+            173
+          ],
+          "hex": "#ADADAD"
+        },
+        {
+          "name": "城镇道路用地",
+          "rgb": [
+            163,
+            163,
+            163
+          ],
+          "hex": "#A3A3A3"
+        },
+        {
+          "name": "管道运输用地",
+          "rgb": [
+            153,
+            153,
+            153
+          ],
+          "hex": "#999999"
+        },
+        {
+          "name": "公用设施用地",
+          "rgb": [
+            0,
+            99,
+            128
+          ],
+          "hex": "#006380"
+        },
+        {
+          "name": "公园绿地",
+          "rgb": [
+            0,
+            255,
+            0
+          ],
+          "hex": "#00FF00"
+        },
+        {
+          "name": "防护绿地",
+          "rgb": [
+            20,
+            141,
+            74
+          ],
+          "hex": "#148D4A"
+        },
+        {
+          "name": "广场用地",
+          "rgb": [
+            172,
+            255,
+            207
+          ],
+          "hex": "#ACFFCF"
+        },
+        {
+          "name": "特殊用地",
+          "rgb": [
+            133,
+            145,
+            86
+          ],
+          "hex": "#859156"
+        },
+        {
+          "name": "留白用地",
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "hex": "#FFFFFF"
+        },
+        {
+          "name": "陆地水域",
+          "rgb": [
+            51,
+            142,
+            192
+          ],
+          "hex": "#338EC0"
+        },
+        {
+          "name": "渔业用海",
+          "rgb": [
+            148,
+            213,
+            235
+          ],
+          "hex": "#94D5EB"
+        },
+        {
+          "name": "工矿通信用海",
+          "rgb": [
+            86,
+            166,
+            211
+          ],
+          "hex": "#56A6D3"
+        },
+        {
+          "name": "交通运输用海",
+          "rgb": [
+            108,
+            139,
+            209
+          ],
+          "hex": "#6C8BD1"
+        },
+        {
+          "name": "游憩用海",
+          "rgb": [
+            26,
+            170,
+            230
+          ],
+          "hex": "#1AAAE6"
+        },
+        {
+          "name": "特殊用海",
+          "rgb": [
+            131,
+            188,
+            214
+          ],
+          "hex": "#83BCD6"
+        },
+        {
+          "name": "其他土地",
+          "rgb": [
+            238,
+            238,
+            238
+          ],
+          "hex": "#EEEEEE"
+        },
+        {
+          "name": "其他海域",
+          "rgb": [
+            214,
+            234,
+            243
+          ],
+          "hex": "#D6EAF3"
+        }
+      ]
+    },
+    {
+      "id": "ref-mnr-zones-2021",
+      "name": "自然资源部 · 规划分区配色指引表（市级国土空间总体规划制图规范（试行）附录C）",
+      "shortName": "国土空间规划 · 规划分区",
+      "kind": "qualitative",
+      "status": "national guidance (指引) in 自然资办发〔2021〕31号",
+      "provenance": "同上，附录C；保留原表顺序（含一级、二级规划分区，未在此重新分组）。",
+      "sources": [
+        "https://www.gov.cn/zhengce/zhengceku/2021-04/07/content_5598163.htm",
+        "https://www.gov.cn/zhengce/zhengceku/2021-04/07/5598163/files/bd34c2bcbb6f467d8af880abc33f4c07.pdf"
+      ],
+      "entries": [
+        {
+          "name": "生态保护区",
+          "rgb": [
+            77,
+            151,
+            87
+          ],
+          "hex": "#4D9757"
+        },
+        {
+          "name": "生态控制区",
+          "rgb": [
+            130,
+            197,
+            174
+          ],
+          "hex": "#82C5AE"
+        },
+        {
+          "name": "农田保护区",
+          "rgb": [
+            255,
+            255,
+            195
+          ],
+          "hex": "#FFFFC3"
+        },
+        {
+          "name": "城镇发展区",
+          "rgb": [
+            228,
+            139,
+            139
+          ],
+          "hex": "#E48B8B"
+        },
+        {
+          "name": "居住生活区",
+          "rgb": [
+            254,
+            221,
+            120
+          ],
+          "hex": "#FEDD78"
+        },
+        {
+          "name": "综合服务区",
+          "rgb": [
+            254,
+            133,
+            200
+          ],
+          "hex": "#FE85C8"
+        },
+        {
+          "name": "商业商务区",
+          "rgb": [
+            199,
+            66,
+            57
+          ],
+          "hex": "#C74239"
+        },
+        {
+          "name": "工业发展区",
+          "rgb": [
+            174,
+            141,
+            109
+          ],
+          "hex": "#AE8D6D"
+        },
+        {
+          "name": "物流仓储区",
+          "rgb": [
+            139,
+            93,
+            215
+          ],
+          "hex": "#8B5DD7"
+        },
+        {
+          "name": "绿地休闲区",
+          "rgb": [
+            13,
+            123,
+            62
+          ],
+          "hex": "#0D7B3E"
+        },
+        {
+          "name": "交通枢纽区",
+          "rgb": [
+            108,
+            109,
+            109
+          ],
+          "hex": "#6C6D6D"
+        },
+        {
+          "name": "战略预留区",
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "hex": "#FFFFFF"
+        },
+        {
+          "name": "城镇弹性发展区",
+          "rgb": [
+            230,
+            230,
+            230
+          ],
+          "hex": "#E6E6E6"
+        },
+        {
+          "name": "特别用途区",
+          "rgb": [
+            141,
+            204,
+            110
+          ],
+          "hex": "#8DCC6E"
+        },
+        {
+          "name": "乡村发展区",
+          "rgb": [
+            244,
+            177,
+            192
+          ],
+          "hex": "#F4B1C0"
+        },
+        {
+          "name": "村庄建设区",
+          "rgb": [
+            244,
+            177,
+            192
+          ],
+          "hex": "#F4B1C0"
+        },
+        {
+          "name": "一般农业区",
+          "rgb": [
+            241,
+            239,
+            190
+          ],
+          "hex": "#F1EFBE"
+        },
+        {
+          "name": "林业发展区",
+          "rgb": [
+            189,
+            232,
+            178
+          ],
+          "hex": "#BDE8B2"
+        },
+        {
+          "name": "牧业发展区",
+          "rgb": [
+            197,
+            232,
+            211
+          ],
+          "hex": "#C5E8D3"
+        },
+        {
+          "name": "海洋发展区",
+          "rgb": [
+            148,
+            213,
+            235
+          ],
+          "hex": "#94D5EB"
+        },
+        {
+          "name": "矿产能源发展区",
+          "rgb": [
+            125,
+            102,
+            79
+          ],
+          "hex": "#7D664F"
+        }
+      ]
+    },
+    {
+      "id": "ref-mnr-control-lines-2021",
+      "name": "自然资源部 · 各类控制线配色及表达指引表（市级国土空间总体规划制图规范（试行）附录D）",
+      "shortName": "国土空间规划 · 控制线",
+      "kind": "keylines",
+      "status": "national guidance (指引) in 自然资办发〔2021〕31号",
+      "provenance": "同上，附录D；fill/line/border 分别表示填充色、纯线色、描边色。三线即城镇开发边界、永久基本农田、生态保护红线。",
+      "sources": [
+        "https://www.gov.cn/zhengce/zhengceku/2021-04/07/content_5598163.htm",
+        "https://www.gov.cn/zhengce/zhengceku/2021-04/07/5598163/files/bd34c2bcbb6f467d8af880abc33f4c07.pdf"
+      ],
+      "entries": [
+        {
+          "name": "城镇开发边界",
+          "fill": "#E48B8B",
+          "border": "#000000"
+        },
+        {
+          "name": "永久基本农田",
+          "fill": "#FEFE60",
+          "border": "#D7D6D6"
+        },
+        {
+          "name": "生态保护红线",
+          "fill": "#4D9757"
+        },
+        {
+          "name": "历史文化保护线",
+          "line": "#5703D5"
+        },
+        {
+          "name": "洪涝风险控制线",
+          "line": "#0000C4"
+        },
+        {
+          "name": "矿产资源控制线",
+          "line": "#9B4637"
+        },
+        {
+          "name": "城市绿线",
+          "fill": "#8FEE80",
+          "border": "#009944"
+        },
+        {
+          "name": "城市蓝线",
+          "fill": "#AFD9F0",
+          "border": "#0068B7"
+        },
+        {
+          "name": "城市黄线",
+          "fill": "#FCEAAA",
+          "border": "#F19149"
+        },
+        {
+          "name": "城市紫线",
+          "fill": "#C6A9F2",
+          "border": "#5F0FD6"
+        }
+      ]
+    },
+    {
+      "id": "ref-cas-cnlucc-26-example",
+      "name": "中科院 CNLUCC 二级类参考配色（PIE-Engine 平台示例，非官方）",
+      "shortName": "中科院 CNLUCC · 平台示例",
+      "kind": "qualitative",
+      "status": "PLATFORM EXAMPLE — not an official Chinese Academy of Sciences colour table",
+      "provenance": "CNLUCC 的分类系统来自中科院资源环境科学数据中心（RESDC，6 个一级类 + 25 个二级类）。本表逐项来自华为云 PIE-Engine 数据说明中 CAS/LULC_LANDCOVER_1KM 的示例调色板；未检索到由中科院正式发布的 RGB 色值表。故仅把本表作为常用参考，并明确标注非官方。",
+      "sources": [
+        "https://www.resdc.cn/DOI/DOI.aspx?DOIID=201",
+        "https://bbs.huaweicloud.com/blogs/410639"
+      ],
+      "use": "想快速给 CNLUCC 数据上色时可用；若用在论文/正式成果，请写“按平台示例配色”，不要写成“中科院标准色”。",
+      "entries": [
+        {
+          "code": "11",
+          "name": "水田",
+          "hex": "#FEB24C"
+        },
+        {
+          "code": "12",
+          "name": "旱地",
+          "hex": "#FED976"
+        },
+        {
+          "code": "21",
+          "name": "有林地",
+          "hex": "#238B45"
+        },
+        {
+          "code": "22",
+          "name": "灌木林",
+          "hex": "#41AB5D"
+        },
+        {
+          "code": "23",
+          "name": "疏林地",
+          "hex": "#74C476"
+        },
+        {
+          "code": "24",
+          "name": "其他林地",
+          "hex": "#A1D99B"
+        },
+        {
+          "code": "31",
+          "name": "高覆盖度草地",
+          "hex": "#ADDD8E"
+        },
+        {
+          "code": "32",
+          "name": "中覆盖度草地",
+          "hex": "#D9F0A3"
+        },
+        {
+          "code": "33",
+          "name": "低覆盖度草地",
+          "hex": "#F7FCB9"
+        },
+        {
+          "code": "41",
+          "name": "河渠",
+          "hex": "#A6BDDB"
+        },
+        {
+          "code": "42",
+          "name": "湖泊",
+          "hex": "#74A9CF"
+        },
+        {
+          "code": "43",
+          "name": "水库坑塘",
+          "hex": "#3690C0"
+        },
+        {
+          "code": "44",
+          "name": "永久性冰川雪地",
+          "hex": "#0570B0"
+        },
+        {
+          "code": "45",
+          "name": "滩涂",
+          "hex": "#045A8D"
+        },
+        {
+          "code": "46",
+          "name": "滩地",
+          "hex": "#023858"
+        },
+        {
+          "code": "51",
+          "name": "城镇用地",
+          "hex": "#FF0000"
+        },
+        {
+          "code": "52",
+          "name": "农村居民点",
+          "hex": "#FF8484"
+        },
+        {
+          "code": "53",
+          "name": "其他建设用地",
+          "hex": "#FFB8B7"
+        },
+        {
+          "code": "61",
+          "name": "沙地",
+          "hex": "#FEE391"
+        },
+        {
+          "code": "62",
+          "name": "戈壁",
+          "hex": "#FEC44F"
+        },
+        {
+          "code": "63",
+          "name": "盐碱地",
+          "hex": "#FE9929"
+        },
+        {
+          "code": "64",
+          "name": "沼泽地",
+          "hex": "#EC7014"
+        },
+        {
+          "code": "65",
+          "name": "裸土地",
+          "hex": "#CC4C02"
+        },
+        {
+          "code": "66",
+          "name": "岩石质地",
+          "hex": "#993404"
+        },
+        {
+          "code": "67",
+          "name": "其他",
+          "hex": "#662506"
+        },
+        {
+          "code": "99",
+          "name": "海洋",
+          "hex": "#0000FF"
+        }
+      ]
+    },
+    {
+      "id": "ref-okabe-ito-8",
+      "name": "Okabe–Ito 8 色（色觉障碍友好的通用备选）",
+      "kind": "qualitative",
+      "status": "community-recognised palette; not a Chinese national standard and not from the user's five cards",
+      "provenance": "M. Okabe & K. Ito, Color Universal Design (CUD). Widely used in scientific figures; added as an accessibility-oriented alternative for unordered categories.",
+      "sources": [
+        "https://jfly.uni-koeln.de/color/"
+      ],
+      "entries": [
+        {
+          "index": 1,
+          "name": "Orange",
+          "hex": "#E69F00"
+        },
+        {
+          "index": 2,
+          "name": "Sky blue",
+          "hex": "#56B4E9"
+        },
+        {
+          "index": 3,
+          "name": "Bluish green",
+          "hex": "#009E73"
+        },
+        {
+          "index": 4,
+          "name": "Yellow",
+          "hex": "#F0E442"
+        },
+        {
+          "index": 5,
+          "name": "Blue",
+          "hex": "#0072B2"
+        },
+        {
+          "index": 6,
+          "name": "Vermillion",
+          "hex": "#D55E00"
+        },
+        {
+          "index": 7,
+          "name": "Reddish purple",
+          "hex": "#CC79A7"
+        },
+        {
+          "index": 8,
+          "name": "Black",
+          "hex": "#000000"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "dsh-map-png",
+  "version": "0.5.0",
+  "license": "MIT",
+  "author": "dsh-map-png contributors",
+  "type": "module",
+  "description": "Local pure-Python PNG map-plate plugin for DeepSeek Harness: inspect real data bounds, auto-layout single or m x n thematic maps, apply curated palettes, legends, graticules, scale bars and collision-aware labels.",
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "gis",
+    "cartography",
+    "map",
+    "png",
+    "python"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "engine",
+    "skill",
+    "locale",
+    "examples",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "requirements.txt"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

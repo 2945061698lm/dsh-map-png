@@ -1,0 +1,79 @@
+{
+  "title": "dsh-map-png 示例：合成行政区",
+  "caption": "合成示例数据，仅用于演示制图单与版式。",
+  "canvas": {
+    "widthMm": 150,
+    "dpi": 150,
+    "marginMm": 4
+  },
+  "style": {
+    "font": "Times New Roman",
+    "cjkFont": "Microsoft YaHei"
+  },
+  "edgePadMm": 1.0,
+  "crs": "EPSG:32651",
+  "panels": [
+    {
+      "row": 0,
+      "col": 0,
+      "tag": "(a)",
+      "layers": [
+        {
+          "path": "demo-admin.geojson",
+          "style": {
+            "kind": "vector",
+            "type": "categorical",
+            "field": "landuse",
+            "colors": {
+              "耕地": "#F5D465",
+              "林地": "#057748",
+              "草地": "#A4E2C6",
+              "水体": "#0F95B0",
+              "建设用地": "#DC3023"
+            },
+            "edge": "#FFFFFF",
+            "edgeWidth": 0.5,
+            "labels": {
+              "field": "name",
+              "size": 8,
+              "color": "#1F2A24",
+              "halo": "#FFFFFF",
+              "haloWidth": 2.2
+            }
+          }
+        }
+      ],
+      "graticule": {
+        "step": 0.5
+      },
+      "scaleBar": true,
+      "northArrow": true,
+      "legend": {
+        "type": "classes",
+        "ncol": 3,
+        "items": [
+          {
+            "label": "耕地",
+            "color": "#F5D465"
+          },
+          {
+            "label": "林地",
+            "color": "#057748"
+          },
+          {
+            "label": "草地",
+            "color": "#A4E2C6"
+          },
+          {
+            "label": "水体",
+            "color": "#0F95B0"
+          },
+          {
+            "label": "建设用地",
+            "color": "#DC3023"
+          }
+        ]
+      }
+    }
+  ]
+}

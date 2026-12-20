@@ -1,0 +1,541 @@
+{
+  "schema": "map-palette-library/1.0",
+  "name": "常用制图配色库",
+  "version": "1.0.0",
+  "date": "2026-12-20",
+  "source": "Curated from five user-supplied in5.cn colour cards (qing/huang/lv/morandi/hong).",
+  "sourceCards": [
+    {
+      "id": "qing",
+      "name": "青色卡",
+      "count": 10,
+      "colors": [
+        "#70F3FF",
+        "#3EEDE7",
+        "#A4C9CC",
+        "#44CEF6",
+        "#1BD1A5",
+        "#6CA8AF",
+        "#1E9EB3",
+        "#0F95B0",
+        "#509296",
+        "#226B68"
+      ]
+    },
+    {
+      "id": "huang",
+      "name": "黄色卡",
+      "count": 24,
+      "colors": [
+        "#FCEA8E",
+        "#F8E8B0",
+        "#F4E4C0",
+        "#EBE3C7",
+        "#EBE1A9",
+        "#EEDEB0",
+        "#F5D465",
+        "#F4D460",
+        "#ECD452",
+        "#E1D384",
+        "#E1D279",
+        "#EACD76",
+        "#C9DD22",
+        "#BDDD22",
+        "#F0C239",
+        "#E8C05A",
+        "#E9BB1D",
+        "#E4B850",
+        "#D6BC46",
+        "#D8B868",
+        "#D9B611",
+        "#CAB272",
+        "#B6A014",
+        "#A78E44"
+      ]
+    },
+    {
+      "id": "lv",
+      "name": "绿色卡",
+      "count": 40,
+      "colors": [
+        "#BCE672",
+        "#C8D8C0",
+        "#A4E2C6",
+        "#7FECAD",
+        "#BDD5B2",
+        "#AFDD22",
+        "#A3D900",
+        "#3DE1AD",
+        "#9ED900",
+        "#2EDFA3",
+        "#00E09E",
+        "#00E500",
+        "#A8C8A0",
+        "#2ADD9C",
+        "#9ED048",
+        "#00E079",
+        "#40DE5A",
+        "#7BCFA6",
+        "#96CE54",
+        "#9EC28F",
+        "#99BCAC",
+        "#88B080",
+        "#7BAF6B",
+        "#00BC12",
+        "#80A492",
+        "#0EB83A",
+        "#5BAE23",
+        "#41AE3C",
+        "#21A675",
+        "#16A951",
+        "#5A9B4D",
+        "#0AA344",
+        "#689460",
+        "#44853A",
+        "#0C8918",
+        "#487448",
+        "#057748",
+        "#346B2D",
+        "#245026",
+        "#253D24"
+      ]
+    },
+    {
+      "id": "morandi",
+      "name": "莫兰迪色卡",
+      "count": 32,
+      "colors": [
+        "#BDD5B2",
+        "#D4C4B7",
+        "#D8BFD8",
+        "#D0C0E0",
+        "#B7C7D3",
+        "#E3BBA3",
+        "#A4C9CC",
+        "#C8B8D8",
+        "#A8C0E0",
+        "#A8C8A0",
+        "#D8B090",
+        "#DAA9A9",
+        "#9FB8E0",
+        "#A3B7C2",
+        "#99BCAC",
+        "#B9A5D1",
+        "#A1AFC9",
+        "#C4A29C",
+        "#B0A0C8",
+        "#88A8D0",
+        "#B7A091",
+        "#C09878",
+        "#BD9683",
+        "#8B9EBF",
+        "#6CA8AF",
+        "#80A492",
+        "#7D929F",
+        "#A88462",
+        "#A98175",
+        "#A08060",
+        "#509296",
+        "#5E7987"
+      ]
+    },
+    {
+      "id": "hong",
+      "name": "红色卡",
+      "count": 28,
+      "colors": [
+        "#C4A29C",
+        "#F47983",
+        "#EF7A82",
+        "#E08080",
+        "#DD7694",
+        "#F36838",
+        "#D97777",
+        "#DB7093",
+        "#F35336",
+        "#CD7372",
+        "#FF0097",
+        "#ED5736",
+        "#A98175",
+        "#DB5A6B",
+        "#C86060",
+        "#F00056",
+        "#B36D61",
+        "#DC3023",
+        "#A76283",
+        "#C15353",
+        "#DC143C",
+        "#CB3A56",
+        "#BA5140",
+        "#C93756",
+        "#B7511D",
+        "#995D7F",
+        "#A85858",
+        "#C71585"
+      ]
+    }
+  ],
+  "guidance": {
+    "sequential": "Low values are light, high values are dark. Use 5 classes or interpolate between the stored stops for a continuous ramp.",
+    "qualitative": "Hue order is not a value order. Do not reuse qualitative palettes for ordered quantities.",
+    "diverging": "Use only when the data has a meaningful midpoint; do not treat as sequential.",
+    "limits": "Metrics are screening aids, not a guarantee of accessibility. Label important categories or add patterns; test the printed figure."
+  },
+  "palettes": [
+    {
+      "id": "seq-qingbo-05",
+      "name": "清波",
+      "kind": "sequential",
+      "levels": 5,
+      "direction": "low-to-high (light-to-dark)",
+      "colors": [
+        "#70F3FF",
+        "#4ED5F8",
+        "#2EB0CD",
+        "#228C99",
+        "#226B68"
+      ],
+      "anchorsFromCards": [
+        "#70F3FF",
+        "#44CEF6",
+        "#1E9EB3",
+        "#226B68"
+      ],
+      "derivedBy": "CIELAB arc-length interpolation (5 levels)",
+      "sourceCards": [
+        "qing"
+      ],
+      "use": "冷色连续/五级；降水、湿度、冷色主题的强度图。",
+      "quality": {
+        "lightnessL": [
+          89.3,
+          79.6,
+          66.5,
+          53.4,
+          41.0
+        ],
+        "minAdjacentDeltaE2000": 9.8
+      }
+    },
+    {
+      "id": "seq-linshen-05",
+      "name": "林深",
+      "kind": "sequential",
+      "levels": 5,
+      "direction": "low-to-high (light-to-dark)",
+      "colors": [
+        "#BCE672",
+        "#74C04D",
+        "#139D4F",
+        "#146D42",
+        "#253D24"
+      ],
+      "anchorsFromCards": [
+        "#BCE672",
+        "#9ED048",
+        "#16A951",
+        "#057748",
+        "#253D24"
+      ],
+      "derivedBy": "CIELAB arc-length interpolation (5 levels)",
+      "sourceCards": [
+        "lv"
+      ],
+      "use": "绿色连续/五级；植被、森林覆盖、生态类指标。",
+      "quality": {
+        "lightnessL": [
+          86.3,
+          70.8,
+          56.9,
+          40.4,
+          23.2
+        ],
+        "minAdjacentDeltaE2000": 12.1
+      }
+    },
+    {
+      "id": "seq-mailang-05",
+      "name": "麦浪",
+      "kind": "sequential",
+      "levels": 5,
+      "direction": "low-to-high (light-to-dark)",
+      "colors": [
+        "#FCEA8E",
+        "#F2CD55",
+        "#DCB41B",
+        "#B39C25",
+        "#A78E44"
+      ],
+      "anchorsFromCards": [
+        "#FCEA8E",
+        "#F5D465",
+        "#E9BB1D",
+        "#B6A014",
+        "#A78E44"
+      ],
+      "derivedBy": "CIELAB arc-length interpolation (5 levels)",
+      "sourceCards": [
+        "huang"
+      ],
+      "use": "柔和暖黄五级；低对比报告图、暖色专题。",
+      "quality": {
+        "lightnessL": [
+          92.4,
+          83.5,
+          74.8,
+          64.6,
+          59.9
+        ],
+        "minAdjacentDeltaE2000": 6.7
+      }
+    },
+    {
+      "id": "seq-nuanxia-05",
+      "name": "暖霞",
+      "kind": "sequential",
+      "levels": 5,
+      "direction": "low-to-high (light-to-dark)",
+      "colors": [
+        "#FCEA8E",
+        "#F0C239",
+        "#F39639",
+        "#F16339",
+        "#DC143C"
+      ],
+      "anchorsFromCards": [
+        "#FCEA8E",
+        "#F5D465",
+        "#F0C239",
+        "#F36838",
+        "#DC143C"
+      ],
+      "derivedBy": "CIELAB arc-length interpolation (5 levels)",
+      "sourceCards": [
+        "huang",
+        "hong"
+      ],
+      "use": "黄→橙→红五级；温度、热度、风险等暖色量。",
+      "quality": {
+        "lightnessL": [
+          92.4,
+          80.4,
+          70.3,
+          59.8,
+          47.0
+        ],
+        "minAdjacentDeltaE2000": 12.0
+      }
+    },
+    {
+      "id": "seq-yanlan-05",
+      "name": "烟岚",
+      "kind": "sequential",
+      "levels": 5,
+      "direction": "low-to-high (light-to-dark)",
+      "colors": [
+        "#D4C4B7",
+        "#99BCAC",
+        "#6CA8AF",
+        "#509296",
+        "#5E7987"
+      ],
+      "anchorsFromCards": [
+        "#D4C4B7",
+        "#99BCAC",
+        "#6CA8AF",
+        "#509296",
+        "#5E7987"
+      ],
+      "derivedBy": "exact card colours",
+      "sourceCards": [
+        "morandi"
+      ],
+      "use": "莫兰迪灰调五级；低饱和、不抢眼，适合报告与叠加底图。",
+      "quality": {
+        "lightnessL": [
+          80.1,
+          73.4,
+          65.2,
+          56.5,
+          49.3
+        ],
+        "minAdjacentDeltaE2000": 7.7
+      }
+    },
+    {
+      "id": "seq-chunye-05",
+      "name": "春野",
+      "kind": "sequential",
+      "levels": 5,
+      "direction": "low-to-high (light-to-dark)",
+      "colors": [
+        "#FCEA8E",
+        "#D4E040",
+        "#9ACE49",
+        "#2BAC51",
+        "#057748"
+      ],
+      "anchorsFromCards": [
+        "#FCEA8E",
+        "#C9DD22",
+        "#9ED048",
+        "#16A951",
+        "#057748"
+      ],
+      "derivedBy": "CIELAB arc-length interpolation (5 levels)",
+      "sourceCards": [
+        "huang",
+        "lv"
+      ],
+      "use": "黄绿→翠绿五级；NDVI、生态质量等植被变化量。",
+      "quality": {
+        "lightnessL": [
+          92.4,
+          85.8,
+          77.0,
+          62.2,
+          43.8
+        ],
+        "minAdjacentDeltaE2000": 10.7
+      }
+    },
+    {
+      "id": "cat-landuse-06",
+      "name": "土地覆被 6 类",
+      "kind": "qualitative",
+      "colors": [
+        "#F5D465",
+        "#057748",
+        "#A4E2C6",
+        "#0F95B0",
+        "#DC3023",
+        "#C09878"
+      ],
+      "classes": [
+        {
+          "nameZh": "耕地",
+          "nameEn": "Cropland",
+          "color": "#F5D465"
+        },
+        {
+          "nameZh": "林地",
+          "nameEn": "Woodland",
+          "color": "#057748"
+        },
+        {
+          "nameZh": "草地",
+          "nameEn": "Grassland",
+          "color": "#A4E2C6"
+        },
+        {
+          "nameZh": "水体",
+          "nameEn": "Water",
+          "color": "#0F95B0"
+        },
+        {
+          "nameZh": "建设用地",
+          "nameEn": "Construction",
+          "color": "#DC3023"
+        },
+        {
+          "nameZh": "未利用地",
+          "nameEn": "Barren",
+          "color": "#C09878"
+        }
+      ],
+      "sourceCards": [
+        "huang",
+        "lv",
+        "qing",
+        "hong",
+        "morandi"
+      ],
+      "use": "通用土地覆被图（自选配色，不是官方标准）；正式国土调查/国土空间规划成果请改用规范色卡。",
+      "quality": {
+        "minPairwiseDeltaE2000": 22.5,
+        "cvdScreeningMinDeltaE2000": {
+          "deutan": 15.8,
+          "protan": 8.1,
+          "tritan": 14.2
+        }
+      }
+    },
+    {
+      "id": "cat-vivid-06",
+      "name": "明快 6 色",
+      "kind": "qualitative",
+      "colors": [
+        "#0F95B0",
+        "#F36838",
+        "#F5D465",
+        "#346B2D",
+        "#C71585",
+        "#A8C0E0"
+      ],
+      "sourceCards": [
+        "qing",
+        "hong",
+        "huang",
+        "lv",
+        "morandi"
+      ],
+      "use": "通用高区分类别；场景/类型对比、分类设色。",
+      "quality": {
+        "minPairwiseDeltaE2000": 22.0,
+        "cvdScreeningMinDeltaE2000": {
+          "deutan": 12.2,
+          "protan": 12.2,
+          "tritan": 14.0
+        }
+      }
+    },
+    {
+      "id": "cat-morandi-06",
+      "name": "莫兰迪 6 色",
+      "kind": "qualitative",
+      "colors": [
+        "#D8BFD8",
+        "#E3BBA3",
+        "#88A8D0",
+        "#80A492",
+        "#A08060",
+        "#5E7987"
+      ],
+      "sourceCards": [
+        "morandi"
+      ],
+      "use": "低饱和通用类别；在莫兰迪卡里按色差/色觉模拟筛出的组合。",
+      "quality": {
+        "minPairwiseDeltaE2000": 18.9,
+        "cvdScreeningMinDeltaE2000": {
+          "deutan": 13.2,
+          "protan": 10.2,
+          "tritan": 5.9
+        }
+      }
+    },
+    {
+      "id": "div-qinghong-07",
+      "name": "青红 · 冷暖",
+      "kind": "diverging",
+      "levels": 7,
+      "direction": "cool-to-warm; centre #F5F2EC",
+      "colors": [
+        "#0F95B0",
+        "#6CA8AF",
+        "#A4C9CC",
+        "#F5F2EC",
+        "#F5D465",
+        "#F36838",
+        "#DC143C"
+      ],
+      "sourceCards": [
+        "qing",
+        "huang",
+        "hong"
+      ],
+      "use": "距平、增减、差异等有正负/高低中心的量；左侧冷色=低/负，右侧暖色=高/正。",
+      "note": "中心用色卡截图的米白底色 #F5F2EC。"
+    }
+  ]
+}
